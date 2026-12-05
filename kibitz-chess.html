@@ -496,6 +496,22 @@ symbol.s-letters .lt { fill: var(--pt); font: 800 46px var(--font-display); }
 .switch:disabled, .seg button:disabled { opacity: .45; }
 @media (max-width: 640px) { .prev .pv { width: min(100%, 196px); } .prev { padding-bottom: 10px; } }
 
+/* ---------------------------------------------------------------- playing a friend */
+.pane { display: grid; gap: 18px; }
+.pane[hidden] { display: none; }
+.txt { width: 100%; min-width: 0; min-height: 44px; padding: 10px 13px; border-radius: calc(12px * var(--rk)); border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 15px; }
+.txt:focus-visible { outline-offset: 0; }
+.txt::placeholder { color: var(--ink-3); }
+.row.nowrap { flex-wrap: nowrap; }
+.setup .callout { padding: 10px 12px; border-radius: calc(12px * var(--rk)); background: var(--surface-2); border: 1px solid var(--line); line-height: 1.45; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 12.5px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.panel.invite { display: grid; gap: 12px; padding: 16px; border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+.linkbox { width: 100%; min-width: 0; padding: 10px 12px; border-radius: calc(10px * var(--rk)); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: 12.5px/1.4 var(--font-mono); text-overflow: ellipsis; }
+.panel.invite .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.panel.status .btn.sm + .btn.sm { margin-left: 6px; }
+.panel.status { flex-wrap: wrap; }
+
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="defs"></defs></svg>
 <div id="app"><p style="padding:24px">Loading…</p></div>
@@ -2385,6 +2401,174 @@ const S = K.Sound = {
 };
 })(window);
 
+// net.js — playing a friend. Both browsers talk through a small public "relay": a topic named after the secret game code
+// (ntfy.sh by default; any ntfy server works). Messages carry the whole move list, so they can arrive twice, late or out of order.
+(function (G) {
+'use strict';
+const K = G.Kibitz, C = G.Chess, Store = K.Store;
+
+const rand = n => {
+  const a = new Uint8Array(n);
+  try { G.crypto.getRandomValues(a); } catch (_) { for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256); }
+  return Array.from(a, v => (v % 36).toString(36)).join('');
+};
+const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+
+const Net = K.Net = {
+  DEFAULT_RELAY: 'https://ntfy.sh',
+  // Inside Claude's page viewer the page may not talk to other sites, so friend games need the hosted copy of the page.
+  supported() { return !G.claude; },
+  relay() { return String(lsGet('kibitz:relay') || G.KIBITZ_RELAY || this.DEFAULT_RELAY).replace(/\/+$/, ''); },
+  newCode() { return rand(12); },
+  newCid() { return rand(8); },
+  // a move list is only ever taken from the relay if it is made of plain moves
+  cleanMoves(s) {
+    s = String(s || '').trim();
+    if (!s) return [];
+    if (s.length > 4000 || !/^[a-h][1-8][a-h][1-8][qrbn]?( [a-h][1-8][a-h][1-8][qrbn]?)*$/.test(s)) return null;
+    return s.split(' ');
+  },
+  cleanName(s, d) { s = String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20); return s || d; },
+  open(code, cid, onMsg, onState) { return new Conn(code, cid, onMsg, onState); }
+};
+
+// one connection: listens with EventSource, publishes with fetch, retries what fails
+class Conn {
+  constructor(code, cid, onMsg, onState) {
+    this.code = code; this.cid = cid; this.onMsg = onMsg; this.onState = onState || (() => {});
+    this.base = Net.relay() + '/kibitz-' + code; this.seen = new Set(); this.queue = []; this.busy = false; this.closed = false; this.state = 'connecting';
+    this.listen();
+  }
+  set(s) { if (s !== this.state) { this.state = s; try { this.onState(s); } catch (e) { console.error(e); } } }
+  listen() {
+    if (this.closed) return;
+    let es;
+    try { es = new EventSource(this.base + '/sse?since=all'); } catch (_) { this.set('down'); this.again = setTimeout(() => this.listen(), 5000); return; }
+    this.es = es;
+    es.onopen = () => this.set('ok');
+    es.onerror = () => {
+      this.set('down');
+      if (es.readyState === 2) { this.again = setTimeout(() => { if (this.es === es) this.listen(); }, 4000); }   // the browser gave up: try again ourselves
+    };
+    es.onmessage = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }
+      if (!d || d.event !== 'message' || typeof d.message !== 'string') return;
+      if (d.id) { if (this.seen.has(d.id)) return; this.seen.add(d.id); }
+      let m; try { m = JSON.parse(d.message); } catch (_) { return; }
+      if (!m || typeof m !== 'object' || typeof m.c !== 'string' || typeof m.t !== 'string') return;
+      this.set('ok');
+      try { this.onMsg(m); } catch (e) { console.error(e); }
+    };
+  }
+  // `key`: a newer message with the same key replaces one still waiting to go out (only the latest move list matters)
+  send(m, key) {
+    m.c = this.cid;
+    if (key) this.queue = this.queue.filter(q => q.key !== key || q.flying);
+    this.queue.push({ m, key, tries: 0, flying: false });
+    this.pump();
+  }
+  async pump() {
+    if (this.busy || this.closed) return;
+    const q = this.queue[0]; if (!q) return;
+    this.busy = true; q.flying = true;
+    let ok = false, wait = 0;
+    try {
+      const r = await fetch(this.base, { method: 'POST', body: JSON.stringify(q.m) });
+      ok = r.ok; if (r.status === 429) wait = 6000;
+    } catch (_) { ok = false; }
+    this.busy = false; q.flying = false;
+    if (this.closed) return;
+    if (ok) { this.queue.shift(); this.pump(); return; }
+    this.set('down');
+    if (++q.tries > 8) { this.queue.shift(); this.pump(); return; }
+    clearTimeout(this.retry);
+    this.retry = setTimeout(() => this.pump(), Math.max(wait, Math.min(12000, 1200 * Math.pow(1.8, q.tries))));
+  }
+  // after a game ends: stay on until everything we meant to say has gone out
+  closeWhenSent() {
+    if (this.closing) return; this.closing = true;
+    const t0 = Date.now(), tick = () => { if (this.closed) return; if (!this.queue.length || Date.now() - t0 > 20000) this.close(); else setTimeout(tick, 300); };
+    setTimeout(tick, 300);
+  }
+  // stop listening; with `flush`, still let messages that are waiting go out first
+  close(flush) {
+    if (this.es) { this.es.onmessage = this.es.onerror = this.es.onopen = null; this.es.close(); this.es = null; }
+    clearTimeout(this.again);
+    this.onMsg = () => {}; this.onState = () => {};
+    if (flush && this.queue.length && !this.closed) {
+      this.closing = true; this.listenOff = true;
+      const t0 = Date.now(), tick = () => { if (!this.queue.length || Date.now() - t0 > 20000) this.close(); else setTimeout(tick, 300); };
+      setTimeout(tick, 300);
+      return;
+    }
+    this.closed = true; clearTimeout(this.retry);
+  }
+}
+
+// ---------------------------------------------------------------- game records and links
+K.onlineGame = (color, name) => ({
+  id: Store.newId(), v: 1, source: 'online', created: Date.now(), botIdx: null, userColor: color, startFen: C.START_FEN,
+  moves: [], sans: [], ended: false, result: '*', reason: '', review: null, event: 'Online game',
+  white: color === 0 ? name : 'Friend', black: color === 1 ? name : 'Friend',
+  online: { code: Net.newCode(), cid: Net.newCid(), host: true, name, peer: '', joined: false }
+});
+// the link a friend opens; the last letter is the colour of the person who made the invite
+K.inviteLink = g => {
+  let base = ''; try { base = G.location.href.split('#')[0]; } catch (_) { /* ignore */ }
+  return base + '#o-' + g.online.code + '-' + (g.online.host ? (g.userColor === 0 ? 'w' : 'b') : (g.userColor === 0 ? 'b' : 'w'));
+};
+// accepts a whole invite link or just "code-w"
+K.parseInvite = text => {
+  const m = /(?:^|[#\/\s])(?:o-)?([a-z0-9]{12})-([wb])(?:\s|$)/i.exec(String(text || '').trim());
+  return m ? { code: m[1].toLowerCase(), c: m[2].toLowerCase() } : null;
+};
+K.findOnline = code => Store.list().find(g => g.source === 'online' && g.online && g.online.code === code) || null;
+
+// opening an invite: find or create this browser's side of the game, then go to it
+K.JoinView = class {
+  constructor(app, r) { this.app = app; this.r = r; }
+  mount(root) {
+    this.root = root;
+    root.innerHTML = '<div class="empty" id="join">Joining the game…</div>';
+    this.run();
+  }
+  unmount() { this.dead = true; }
+  async run() {
+    const { code, c } = this.r;
+    // saved games load a moment after the page does
+    for (let i = 0; i < 40 && !Store.ready && !this.dead; i++) await K.sleep(100);
+    if (this.dead) return;
+    let g = K.findOnline(code);
+    if (!g && !K.Prefs.get('name', '') && Net.supported()) { this.ask(); return; }   // a new player picks a name first
+    this.enter(g);
+  }
+  ask() {
+    this.root.innerHTML = `<div class="panel panel-pad stack join-ask" style="max-width:440px;margin:24px auto">
+      <div><p class="eyebrow">You are invited</p><div class="h2">Join your friend’s chess game</div><p class="note" style="margin-top:4px">Pick a name your friend will see. The game starts as soon as you join.</p></div>
+      <label class="vh" for="join-name">Your name</label>
+      <input class="txt" id="join-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Your name">
+      <button class="btn primary big wide" type="button" id="join-go">Join the game</button></div>`;
+    const go = () => { const v = document.getElementById('join-name'); K.Prefs.set('name', Net.cleanName(v && v.value, 'Friend')); this.enter(null); };
+    document.getElementById('join-go').addEventListener('click', go);
+    document.getElementById('join-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    try { document.getElementById('join-name').focus(); } catch (_) { /* ignore */ }
+  }
+  enter(g) {
+    const { code, c } = this.r;
+    if (this.dead) return;
+    g = g || K.findOnline(code);
+    if (!g) {
+      const name = Net.cleanName(K.Prefs.get('name', ''), 'Friend'), mine = c === 'w' ? 1 : 0;
+      g = K.onlineGame(mine, name);
+      g.online.code = code; g.online.host = false;
+      g.white = mine === 0 ? name : 'Friend'; g.black = mine === 1 ? name : 'Friend';
+      Store.put(g);
+    }
+    try { G.location.replace('#' + K.hashOf(g.id)); } catch (_) { this.app.go('game', g.id); }
+  }
+};
+})(window);
+
 // board.js — SVG chessboard: drag or tap to move, sliding pieces, captures, promotion, highlights, arrows, review badge, promotion picker.
 // The playing field is always 800 x 800 units (squares are 100); the viewBox adds a frame around it for coordinates.
 (function (G) {
@@ -2945,6 +3129,7 @@ K.REASON = {
 K.botOf = g => (g.botIdx !== null && g.botIdx !== undefined && C.BOTS[g.botIdx]) || null;
 K.oppName = g => { const b = K.botOf(g); return b ? b.name : ((g.userColor === 0 ? g.black : g.white) || 'Opponent'); };
 K.myName = g => (g.source === 'import' ? ((g.userColor === 0 ? g.white : g.black) || 'You') : 'You');
+K.isOnline = g => g.source === 'online';
 // 'w' | 'l' | 'd' | '' (unfinished) from the user's point of view
 K.outcome = g => {
   if (!g.ended || !g.result || g.result === '*') return '';
@@ -2963,7 +3148,8 @@ K.pgnOf = g => {
   const d = new Date(g.created || Date.now());
   const date = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
   const bot = K.botOf(g);
-  const white = g.userColor === 0 ? K.myName(g) : K.oppName(g), black = g.userColor === 1 ? K.myName(g) : K.oppName(g);
+  const named = g.source === 'online';
+  const white = named ? (g.white || 'White') : (g.userColor === 0 ? K.myName(g) : K.oppName(g)), black = named ? (g.black || 'Black') : (g.userColor === 1 ? K.myName(g) : K.oppName(g));
   const headers = { Event: bot ? 'Game vs ' + bot.name : (g.event || 'Imported game'), Site: 'Kibitz Chess', Date: date, White: white, Black: black };
   if (bot) headers[g.userColor === 0 ? 'BlackElo' : 'WhiteElo'] = String(bot.elo);
   if (g.reason === 'resignation') headers.Termination = 'resignation';
@@ -3213,12 +3399,14 @@ K.freshGame = freshGame;
 const OPERA = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8#';
 
 K.HomeView = class {
-  constructor(app) { this.app = app; this.t = 0; this.demoOn = false; this.dead = false; this.visible = true; this.steps = null; }
+  constructor(app) { this.app = app; this.t = 0; this.demoOn = false; this.dead = false; this.visible = true; this.steps = null; this.mode = 'bots'; }
   orient() { return this.color === 'b' ? 1 : 0; }
   mount(root) {
     this.root = root;
     this.sel = clamp(+K.Prefs.get('bot', 3) || 0, 0, C.BOTS.length - 1);
     const c = K.Prefs.get('color', 'w'); this.color = c === 'b' || c === 'r' ? c : 'w';
+    const fc = K.Prefs.get('fcolor', 'r'); this.fcolor = fc === 'b' || fc === 'w' ? fc : 'r';
+    this.mode = K.Prefs.get('lobby', 'bots') === 'friend' ? 'friend' : 'bots';
     this.root.innerHTML = `
       <div class="gl lobby">
         <div class="bstack" id="stack">
@@ -3229,25 +3417,29 @@ K.HomeView = class {
         <aside class="side">
           <div id="resume"></div>
           <section class="panel lob" id="lob">
-            <div class="lob-head">
-              <p class="eyebrow">10 bots · Elo 100–1000 · Game review</p>
-              <h1 class="h-title">Play a bot, then see exactly where the game turned.</h1>
-              <p class="sub">Every move is rated afterwards, from brilliant to blunder, with the better line you missed.</p>
+            <div class="seg fill" role="group" aria-label="Who do you want to play?" id="modes">
+              <button type="button" data-mode="bots" aria-pressed="true">Play a bot</button>
+              <button type="button" data-mode="friend" aria-pressed="false">Play a friend</button>
             </div>
-            <div class="ladder" role="group" aria-label="Choose an opponent">${C.BOTS.map((b, i) => `
-              <button class="bot" type="button" data-bot="${i}" aria-pressed="${i === this.sel}" aria-label="${esc(b.name)}, ${b.elo}">${K.tierChip(i, 34)}<span class="elo">${b.elo}</span><span class="nm">${esc(b.name)}</span></button>`).join('')}
+            <div class="lob-head" id="lob-head"></div>
+            <div class="pane" id="pane-bots">
+              <div class="ladder" role="group" aria-label="Choose an opponent">${C.BOTS.map((b, i) => `
+                <button class="bot" type="button" data-bot="${i}" aria-pressed="${i === this.sel}" aria-label="${esc(b.name)}, ${b.elo}">${K.tierChip(i, 34)}<span class="elo">${b.elo}</span><span class="nm">${esc(b.name)}</span></button>`).join('')}
+              </div>
+              <div class="pick" id="pick"></div>
+              <div class="setup" id="setup"></div>
+              <p class="hintline">Bot ratings are a rough scale, tuned by playing the bots against each other. They are not official chess.com or FIDE ratings.</p>
             </div>
-            <div class="pick" id="pick"></div>
-            <div class="setup" id="setup"></div>
-            <p class="hintline">Bot ratings are a rough scale, tuned by playing the bots against each other. They are not official chess.com or FIDE ratings.</p>
+            <div class="pane" id="pane-friend" hidden></div>
           </section>
         </aside>
       </div>`;
     this.board = new K.Board(document.getElementById('bw'), { onMove: () => false });
-    this.renderPick(); this.renderSetup(); this.renderBars(); this.renderResume();
+    this.renderPick(); this.renderSetup(); this.renderFriend(); this.renderMode(); this.renderBars(); this.renderResume();
     this.showStart(false, true);
     this.click = e => this.onClick(e);
     root.addEventListener('click', this.click);
+    this.keyh = e => this.onKey(e); root.addEventListener('keydown', this.keyh);
     this.off = Store.onChange(() => this.renderResume());
     if ('IntersectionObserver' in G) {
       this.io = new IntersectionObserver(es => { this.visible = es.some(x => x.isIntersecting); }, { threshold: 0.4 });
@@ -3258,7 +3450,7 @@ K.HomeView = class {
   }
   unmount() {
     this.dead = true; clearTimeout(this.t);
-    this.root.removeEventListener('click', this.click); if (this.off) this.off();
+    this.root.removeEventListener('click', this.click); this.root.removeEventListener('keydown', this.keyh); if (this.off) this.off();
     if (this.io) this.io.disconnect();
     if (this.board) this.board.destroy();
   }
@@ -3294,7 +3486,43 @@ K.HomeView = class {
   }
 
   // ----- panels
+  renderMode() {
+    const f = this.mode === 'friend';
+    this.root.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode)));
+    document.getElementById('pane-bots').hidden = f; document.getElementById('pane-friend').hidden = !f;
+    document.getElementById('lob-head').innerHTML = f
+      ? `<p class="eyebrow">Live 1v1 · Send a link · Game review</p><h1 class="h-title">Play a friend, then review the game together.</h1><p class="sub">Make an invite link and send it. When your friend opens it the game starts, on their phone or computer.</p>`
+      : `<p class="eyebrow">10 bots · Elo 100–1000 · Game review</p><h1 class="h-title">Play a bot, then see exactly where the game turned.</h1><p class="sub">Every move is rated afterwards, from brilliant to blunder, with the better line you missed.</p>`;
+    this.renderBars();
+  }
+  renderFriend() {
+    const el = document.getElementById('pane-friend'); if (!el) return;
+    const ok = K.Net.supported(), on = c => `aria-pressed="${this.fcolor === c}"`;
+    const keep = document.getElementById('fr-join'), joinVal = keep ? keep.value : '', nameEl = document.getElementById('fr-name'), nameVal = nameEl ? nameEl.value : K.Prefs.get('name', '');
+    el.innerHTML = `
+      <div class="setup">
+        ${ok ? '' : '<p class="note callout">Friend games need the hosted copy of this page, such as one on GitHub Pages. Inside Claude’s viewer the page is not allowed to talk to other sites.</p>'}
+        <label class="lbl" for="fr-name">Your name</label>
+        <input class="txt" id="fr-name" type="text" maxlength="20" autocomplete="nickname" placeholder="What should your friend see?" value="${esc(nameVal)}">
+        <div class="row" style="justify-content:space-between"><span class="lbl">Play as</span>
+          <div class="seg" role="group" aria-label="Your colour">
+            <button type="button" data-fcolor="w" ${on('w')}><i class="sw w"></i>White</button>
+            <button type="button" data-fcolor="r" ${on('r')}><i class="sw r"></i>Random</button>
+            <button type="button" data-fcolor="b" ${on('b')}><i class="sw b"></i>Black</button>
+          </div></div>
+        <button class="btn primary big wide" type="button" data-act="invite" ${ok ? '' : 'disabled'}>${K.icon('copy')}Create invite link</button>
+        <div class="or"><span>or join a friend</span></div>
+        <div class="row nowrap"><label class="vh" for="fr-join">Invite link or code</label><input class="txt grow" id="fr-join" type="text" placeholder="Paste their link or code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(joinVal)}"><button class="btn" type="button" data-act="join" ${ok ? '' : 'disabled'}>Join</button></div>
+        <div class="err" id="fr-err" role="alert"></div>
+        <p class="hintline">Moves travel through a free public relay, so there is no account or sign-up. Anyone with the link can join, so only send it to your friend.</p>
+      </div>`;
+  }
   renderBars() {
+    if (this.mode === 'friend') {
+      document.getElementById('pb-bot').innerHTML = `<span class="avatar" style="font-size:11px">You</span><div><div class="nm">${esc(K.Prefs.get('name', '') || 'You')}</div><div class="rt">${this.fcolor === 'r' ? 'Random colour' : this.fcolor === 'b' ? 'Black' : 'White'}</div></div>`;
+      document.getElementById('pb-top').innerHTML = `<span class="avatar">?</span><div><div class="nm">Your friend</div><div class="rt">Joins with your link</div></div>`;
+      return;
+    }
     const b = C.BOTS[this.sel], rnd = this.color === 'r';
     const you = this.color === 'b' ? 'Black' : 'White', opp = this.color === 'b' ? 'White' : 'Black';
     document.getElementById('pb-bot').innerHTML = `<span class="avatar" style="font-size:11px">You</span><div><div class="nm">You</div><div class="rt">${rnd ? 'Random colour' : you}</div></div>`;
@@ -3318,16 +3546,47 @@ K.HomeView = class {
   }
   renderResume() {
     const el = document.getElementById('resume'); if (!el) return;
-    const g = Store.list().find(x => !x.ended && x.source === 'play' && x.moves.length > 0);
-    if (!g) { el.innerHTML = ''; return; }
-    const b = K.botOf(g);
-    el.innerHTML = `<div class="panel resume">${b ? K.tierChip(g.botIdx, 40) : ''}
-      <div class="grow"><div style="font-weight:600">Game in progress against ${esc(K.oppName(g))}</div><div class="note">Move ${Math.floor(g.moves.length / 2) + 1} · you are ${g.userColor === 0 ? 'White' : 'Black'}</div></div>
+    const all = Store.list(), bot = all.find(x => !x.ended && x.source === 'play' && x.moves.length > 0), fr = all.find(x => !x.ended && x.source === 'online');
+    el.innerHTML = [bot, fr].filter(Boolean).map(g => {
+      const b = K.botOf(g), on = K.isOnline(g);
+      const head = on ? (g.online.joined || !g.online.host ? `Game with ${esc(K.oppName(g))}` : 'Invite waiting for your friend') : `Game in progress against ${esc(K.oppName(g))}`;
+      const sub = on && g.online.host && !g.online.joined && !g.moves.length ? `You are ${g.userColor === 0 ? 'White' : 'Black'} · not joined yet` : `Move ${Math.floor(g.moves.length / 2) + 1} · you are ${g.userColor === 0 ? 'White' : 'Black'}`;
+      return `<div class="panel resume">${b ? K.tierChip(g.botIdx, 40) : '<span class="avatar" style="width:40px;height:40px;font-size:12px">1v1</span>'}
+      <div class="grow"><div style="font-weight:600">${head}</div><div class="note">${sub}</div></div>
       <button class="btn primary" type="button" data-act="resume" data-id="${esc(g.id)}">Resume</button></div>`;
+    }).join('');
+  }
+  nameValue() { const el = document.getElementById('fr-name'); return K.Net.cleanName(el ? el.value : K.Prefs.get('name', ''), 'Player'); }
+  makeInvite() {
+    const err = document.getElementById('fr-err'); if (err) err.textContent = '';
+    if (!K.Net.supported()) return;
+    const name = this.nameValue(); K.Prefs.set('name', name);
+    const color = this.fcolor === 'r' ? (Math.random() < 0.5 ? 0 : 1) : (this.fcolor === 'w' ? 0 : 1);
+    const g = K.onlineGame(color, name);
+    Store.put(g); this.app.go('game', g.id);
+  }
+  joinInvite() {
+    const err = document.getElementById('fr-err'), el = document.getElementById('fr-join');
+    const inv = K.parseInvite(el ? el.value : '');
+    if (!inv) { if (err) err.textContent = 'That does not look like an invite link. Paste the whole link your friend sent you.'; return; }
+    K.Prefs.set('name', this.nameValue());
+    const h = 'o-' + inv.code + '-' + inv.c;
+    if ((G.location.hash || '').replace(/^#/, '') === h) this.app.render(); else G.location.hash = h;
+  }
+  onKey(e) {
+    if (e.key !== 'Enter' || !e.target || !e.target.id) return;
+    if (e.target.id === 'fr-join') { e.preventDefault(); this.joinInvite(); }
+    else if (e.target.id === 'fr-name') { e.preventDefault(); this.makeInvite(); }
   }
   onClick(e) {
     const t = e.target.closest('button'); if (!t || !this.root.contains(t)) return;
-    if (t.dataset.bot !== undefined) {
+    if (t.dataset.mode) {
+      this.stopDemo(); this.mode = t.dataset.mode; K.Prefs.set('lobby', this.mode); this.renderMode();
+    } else if (t.dataset.fcolor) {
+      this.fcolor = t.dataset.fcolor; K.Prefs.set('fcolor', this.fcolor); this.renderFriend(); this.renderBars();
+    } else if (t.dataset.act === 'invite') this.makeInvite();
+    else if (t.dataset.act === 'join') this.joinInvite();
+    else if (t.dataset.bot !== undefined) {
       this.stopDemo();
       this.sel = +t.dataset.bot; K.Prefs.set('bot', this.sel);
       this.root.querySelectorAll('.bot').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.bot === this.sel)));
@@ -3373,7 +3632,7 @@ K.GamesView = class {
     el.innerHTML = list.map(g => {
       const b = K.botOf(g), o = K.outcome(g), n = g.moves.length;
       const rev = g.review && g.review.entries ? C.summarize(g.review.entries, g.userColor) : null;
-      const chip = b ? K.tierChip(g.botIdx, 40) : '<span class="avatar" style="width:40px;height:40px;font-size:12px">PGN</span>';
+      const chip = b ? K.tierChip(g.botIdx, 40) : `<span class="avatar" style="width:40px;height:40px;font-size:12px">${K.isOnline(g) ? '1v1' : 'PGN'}</span>`;
       const res = o ? `<span class="res ${o}">${o === 'w' ? 'W' : o === 'l' ? 'L' : 'D'}</span>` : `<span class="chip">In progress</span>`;
       const title = b ? `vs ${esc(b.name)} · ${b.elo}` : `${esc(g.white || 'White')} vs ${esc(g.black || 'Black')}`;
       const acc = rev && rev.accuracy !== null ? `<span>Your accuracy ${Math.round(rev.accuracy)}%</span>` : '';
@@ -3477,7 +3736,7 @@ K.pgnClick = async (e, g, root) => {
 };
 
 K.PlayView = class {
-  constructor(app, g) { this.app = app; this.g = g; this.token = 0; this.dead = false; this.msg = ''; this.thinking = false; this.flipped = false; this.armed = false; this.opening = ''; this.draw = false; this.shown = false; this.lastView = -1; }
+  constructor(app, g) { this.app = app; this.g = g; this.token = 0; this.dead = false; this.msg = ''; this.thinking = false; this.flipped = false; this.armed = false; this.opening = ''; this.draw = false; this.shown = false; this.lastView = -1; this.drawOut = -1; this.drawIn = -1; this.drawNo = -1; this.netState = 'connecting'; this.opJoined = false; }
 
   plyColor(i) { return (i + (this.g.startFen.split(' ')[1] === 'b' ? 1 : 0)) & 1; }
   orient() { return this.flipped ? this.g.userColor ^ 1 : this.g.userColor; }
@@ -3506,6 +3765,7 @@ K.PlayView = class {
         </div>
         <aside class="side">
           <div class="panel status" id="status" role="status" aria-live="polite"></div>
+          <div class="panel invite" id="invite" hidden></div>
           <div class="panel over-box" id="over" hidden></div>
           <div class="panel controls" id="controls"></div>
           <div class="panel"><div class="moves-h"><span class="h2">Moves</span></div><div class="opening" id="opening"></div><div class="moves" id="moves" role="list"></div></div>
@@ -3514,15 +3774,20 @@ K.PlayView = class {
     this.board = new K.Board(document.getElementById('bw'), { onMove: (f, t) => this.onUserMove(f, t), marks: true, onMarks: () => { this.renderControls(); this.renderStatus(); } });
     this.click = e => this.onClick(e); root.addEventListener('click', this.click);
     this.key = e => this.onKey(e); document.addEventListener('keydown', this.key);
+    this.online = K.isOnline(this.g);
     const st = this.pos.status();
     if (!this.g.ended && st.over) this.finish(st.result, st.reason, true);
     this.sync(false);
-    if (!this.g.ended && !this.g.moves.length) K.Sound.play('start');
-    if (!this.g.ended && this.pos.turn !== this.g.userColor) this.botTurn();
+    if (this.online) this.startNet();
+    else {
+      if (!this.g.ended && !this.g.moves.length) K.Sound.play('start');
+      if (!this.g.ended && this.pos.turn !== this.g.userColor) this.botTurn();
+    }
     K.enter([root.querySelector('.bstack'), ...Array.from(root.querySelectorAll('.side > .panel'))]);
   }
   unmount() {
     this.dead = true; if (this.board) this.board.destroy(); this.token++; clearTimeout(this.armTimer);
+    if (this.net) { this.net.close(true); this.net = null; }
     this.root.removeEventListener('click', this.click); document.removeEventListener('keydown', this.key);
   }
 
@@ -3546,7 +3811,7 @@ K.PlayView = class {
       check: live ? (this.pos.inCheck() ? this.pos.kingSq[this.pos.turn] : -1) : checkSquare(fen),
       arrows: [], animate
     });
-    this.renderBars(codes); this.renderStatus(); this.renderControls(); this.renderMoves(); this.renderOver();
+    this.renderBars(codes); this.renderStatus(); this.renderControls(); this.renderMoves(); this.renderOver(); this.renderInvite();
     document.getElementById('opening').textContent = this.opening;
   }
 
@@ -3569,13 +3834,22 @@ K.PlayView = class {
     el.hidden = g.ended;
     if (g.ended) return;
     let text, wait = false;
+    const o = g.online, notes = [];
+    if (this.msg) notes.push(this.msg);
+    if (this.online) {
+      if (!K.Net.supported()) notes.push('Friend games work on the hosted copy of this page, not inside Claude’s viewer.');
+      else if (this.netState === 'down') notes.push('Can’t reach the game server. Trying again…');
+    }
     if (!this.live()) text = 'Viewing an earlier position';
+    else if (this.online && !this.opJoined) { text = o.host ? 'Waiting for your friend to join' : 'Connecting to the game…'; wait = true; }
     else if (this.thinking) { text = K.oppName(g) + ' is thinking…'; wait = true; }
     else if (this.pos.turn === g.userColor) text = this.pos.inCheck() ? 'Your move. You are in check' : 'Your move';
     else text = 'Waiting for ' + K.oppName(g);
     el.className = 'panel status' + (wait ? ' wait' : '');
-    el.innerHTML = `<span class="dotc"></span><div class="grow"><div>${esc(text)}</div>${this.msg ? `<div class="note" style="font-weight:400">${esc(this.msg)}</div>` : ''}</div>` +
-      (!this.live() ? `<button class="btn sm" type="button" data-act="live">Back to game</button>` : '');
+    const offer = this.online && this.live() && this.drawIn === g.moves.length && this.drawIn >= 0;
+    el.innerHTML = `<span class="dotc"></span><div class="grow"><div>${esc(offer ? K.oppName(g) + ' offers a draw' : text)}</div>${notes.map(n => `<div class="note" style="font-weight:400">${esc(n)}</div>`).join('')}</div>` +
+      (!this.live() ? `<button class="btn sm" type="button" data-act="live">Back to game</button>` : '') +
+      (offer ? `<button class="btn sm primary" type="button" data-act="drawyes">Accept</button><button class="btn sm" type="button" data-act="drawno">Decline</button>` : '');
     if (this.draw) el.querySelector('.grow').insertAdjacentHTML('beforeend', '<div class="note" style="font-weight:400">Arrow mode: drag from one square to another. Tap a square to mark it.</div>');
   }
   renderControls() {
@@ -3586,11 +3860,11 @@ K.PlayView = class {
     const myTurn = this.live() && !this.thinking && this.pos.turn === g.userColor;
     el.innerHTML = `
       <button class="btn" type="button" data-act="flip">${K.icon('flip')}<span>Flip</span></button>
-      <button class="btn" type="button" data-act="undo" ${canTake ? '' : 'disabled'}>${K.icon('undo')}<span>Take back</span></button>
+      ${this.online ? `<button class="btn" type="button" data-act="invite" title="Copy the invite link">${K.icon('copy')}<span>Invite</span></button>` : `<button class="btn" type="button" data-act="undo" ${canTake ? '' : 'disabled'}>${K.icon('undo')}<span>Take back</span></button>`}
       <button class="btn" type="button" data-act="drawmode" aria-pressed="${this.draw}" title="Draw arrows and mark squares on the board">${K.icon('arrow')}<span>Arrows</span></button>
       <button class="btn" type="button" data-act="clearmarks" aria-label="Clear arrows and marks" ${this.board && this.board.hasMarks() ? '' : 'disabled'}>${K.icon('close')}<span>Clear</span></button>
       <button class="btn ${this.armed ? 'danger' : ''}" type="button" data-act="resign">${K.icon('flag')}<span>${this.armed ? 'Confirm?' : 'Resign'}</span></button>
-      <button class="btn" type="button" data-act="draw" ${myTurn ? '' : 'disabled'}>${K.icon('draw')}<span>Offer draw</span></button>
+      <button class="btn" type="button" data-act="draw" ${(this.online ? (this.live() && this.opJoined && g.moves.length > 0 && this.drawOut !== g.moves.length && this.drawNo !== g.moves.length) : myTurn) ? '' : 'disabled'}>${K.icon('draw')}<span>Offer draw</span></button>
       <button class="btn" type="button" data-act="new">${K.icon('plus')}<span>New game</span></button>`;
   }
   renderMoves() {
@@ -3617,7 +3891,7 @@ K.PlayView = class {
     el.innerHTML = `
       <div><p class="eyebrow">Game over</p><div class="hl">${esc(h.big)}</div>${h.sub ? `<p class="note">${esc(h.sub)}</p>` : ''}</div>
       <button class="btn primary big" type="button" data-act="review">${K.icon('spark')}Review this game</button>
-      <div class="row"><button class="btn" type="button" data-act="rematch">Rematch</button><button class="btn" type="button" data-act="newopp">New opponent</button></div>
+      ${this.online ? '<div class="row"><button class="btn" type="button" data-act="newopp">Back to lobby</button></div>' : '<div class="row"><button class="btn" type="button" data-act="rematch">Rematch</button><button class="btn" type="button" data-act="newopp">New opponent</button></div>'}
       ${K.pgnBlock(g)}`;
   }
 
@@ -3638,26 +3912,94 @@ K.PlayView = class {
     return true;
   }
 
-  play(m) {
+  // o.remote: the move came from the friend; o.silent: part of a catch-up, so no sound and no sliding
+  play(m, o) {
+    o = o || {};
     const g = this.g, legal = this.pos.legalMoves(), san = this.pos.sanOf(m, legal);
     this.pos.makeMove(m);
     g.moves.push(C.moveUCI(m)); g.sans.push(san); this.fens.push(this.pos.toFEN());
-    this.view = this.fens.length - 1; this.msg = '';
+    this.view = this.fens.length - 1; this.msg = ''; this.drawOut = -1; this.drawIn = -1;
     const op = C.bookInfo(this.pos); if (op && op.name) this.opening = op.name;
     const st = this.pos.status();
-    K.Sound.move(san);
-    if (st.over) this.finish(st.result, st.reason); else Store.put(g);
-    this.sync(true);
-    if (!g.ended && this.pos.turn !== g.userColor) this.botTurn();
+    if (!o.silent) K.Sound.move(san);
+    if (this.online && !o.remote) this.sendMoves();
+    if (st.over) this.finish(st.result, st.reason, o.silent); else Store.put(g);
+    this.sync(!o.silent);
+    if (!this.online && !g.ended && this.pos.turn !== g.userColor) this.botTurn();
   }
 
-  finish(result, reason, quiet) {
+  finish(result, reason, quiet, by) {
     const g = this.g;
     if (!quiet) K.Sound.result(result, g.userColor);
     g.ended = true; g.result = result; g.reason = reason;
-    if (reason === 'resignation') g.resigned = 'user';
+    if (reason === 'resignation') g.resigned = by || 'user';
     this.token++; this.thinking = false;
     Store.put(g);
+    if (this.net) this.net.closeWhenSent();
+  }
+
+  // ------------------------------------------------------------ playing a friend
+  startNet() {
+    const g = this.g, o = g.online;
+    this.opJoined = !!o.joined;
+    if (g.ended || !K.Net.supported()) { this.renderStatus(); return; }
+    this.net = K.Net.open(o.code, o.cid, m => this.onNet(m), s => { this.netState = s; if (!this.dead) this.renderStatus(); });
+    this.hello(false);
+  }
+  hello(re) { if (this.net) this.net.send({ t: 'hi', n: K.Net.cleanName(this.g.online.name, 'Player'), ms: this.g.moves.join(' '), re: re ? 1 : 0 }); }
+  sendMoves() { if (this.net) this.net.send({ t: 'mv', ms: this.g.moves.join(' ') }, 'mv'); }
+  onNet(m) {
+    const g = this.g, o = g.online;
+    if (this.dead || m.c === o.cid) return;
+    if (o.peer && m.c !== o.peer) return;                 // a third browser with the link is ignored
+    let changed = false;
+    if (!o.peer) { o.peer = m.c; changed = true; }
+    if (!o.joined) { o.joined = true; changed = true; this.opJoined = true; if (!g.ended && !g.moves.length) K.Sound.play('start'); }
+    if (changed) Store.put(g);
+    switch (m.t) {
+      case 'hi': {
+        const nm = K.Net.cleanName(m.n, 'Friend'), key = g.userColor === 0 ? 'black' : 'white';
+        if (g[key] !== nm) { g[key] = nm; Store.put(g); }
+        this.applyMoves(m.ms);
+        if (!m.re && !this.replied) { this.replied = true; this.hello(true); }
+        break;
+      }
+      case 'mv': this.applyMoves(m.ms); break;
+      case 'rs': if (!g.ended) { this.finish(g.userColor === 0 ? '1-0' : '0-1', 'resignation', false, 'other'); this.sync(true); } return;
+      case 'do': if (!g.ended && +m.n === g.moves.length && +m.n !== o.dn) { this.drawIn = g.moves.length; K.Sound.play('check'); } break;
+      case 'da': if (!g.ended && +m.n === g.moves.length && g.moves.length > 0) { this.finish('1/2-1/2', 'agreement'); this.sync(true); } return;
+      case 'dd': if (this.drawOut === +m.n) { this.drawOut = -1; this.drawNo = +m.n; this.msg = K.oppName(g) + ' declines the draw.'; } break;
+      default: return;
+    }
+    if (!g.ended) { this.renderStatus(); this.renderControls(); this.renderInvite(); this.renderBars(K.fenBoard(this.fens[this.view])); }
+  }
+  // take the friend's moves we do not have yet (their list always starts from move one)
+  applyMoves(s) {
+    const g = this.g, list = K.Net.cleanMoves(s);
+    if (!list || g.ended || list.length <= g.moves.length) return;
+    for (let i = 0; i < g.moves.length; i++) if (list[i] !== g.moves[i]) return;
+    for (let i = g.moves.length; i < list.length; i++) {
+      const m = this.pos.parseUCI(list[i]); if (!m) break;
+      this.play(m, { remote: true, silent: i < list.length - 1 });
+      if (g.ended) break;
+    }
+  }
+  renderInvite() {
+    const el = document.getElementById('invite'), g = this.g; if (!el) return;
+    const show = this.online && g.online.host && !g.online.joined && !g.ended && K.Net.supported();
+    el.hidden = !show;
+    if (!show) { el.innerHTML = ''; delete el.dataset.link; return; }
+    if (el.dataset.link === K.inviteLink(g)) return;
+    el.dataset.link = K.inviteLink(g);
+    el.innerHTML = `<div><div class="h2">Invite your friend</div><p class="note" style="margin-top:4px">Send them this link. The game starts as soon as they open it. You play ${g.userColor === 0 ? 'White' : 'Black'}.</p></div>
+      <input class="linkbox" id="invite-link" type="text" readonly value="${esc(K.inviteLink(g))}" aria-label="Invite link" spellcheck="false">
+      <div class="row"><button class="btn primary" type="button" data-act="copylink">${K.icon('copy')}Copy link</button>${navigator.share ? `<button class="btn" type="button" data-act="sharelink">Share…</button>` : ''}</div>`;
+  }
+  async shareLink(share) {
+    const link = K.inviteLink(this.g);
+    if (share && navigator.share) { try { await navigator.share({ title: 'Chess game on Kibitz', text: 'Play me at chess:', url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    if (await K.copy(link)) K.toast('Invite link copied');
+    else { const i = document.getElementById('invite-link'); if (i) { i.focus(); i.select(); } K.toast('Copy is blocked here. The link is selected, press Ctrl+C or ⌘C.'); }
   }
 
   async botTurn() {
@@ -3687,6 +4029,11 @@ K.PlayView = class {
 
   async offerDraw() {
     const g = this.g;
+    if (this.online) {
+      if (g.ended || !this.live() || !this.net || this.drawOut === g.moves.length || this.drawNo === g.moves.length || !g.moves.length) return;
+      this.drawOut = g.moves.length; this.net.send({ t: 'do', n: g.moves.length });
+      this.msg = `Draw offered. Waiting for ${K.oppName(g)}…`; this.renderStatus(); this.renderControls(); return;
+    }
     if (g.ended || this.thinking || !this.live() || this.pos.turn !== g.userColor) return;
     const name = K.oppName(g);
     if (g.moves.length < 20) { this.msg = `${name} wants to play on. It is early for a draw.`; this.renderStatus(); return; }
@@ -3712,9 +4059,18 @@ K.PlayView = class {
       else if (a === 'clearmarks') this.board.clearMarks();
       else if (a === 'draw') this.offerDraw();
       else if (a === 'live') { this.view = this.fens.length - 1; this.sync(false); }
+      else if (a === 'invite') this.shareLink(false);
+      else if (a === 'copylink') this.shareLink(false);
+      else if (a === 'sharelink') this.shareLink(true);
+      else if (a === 'drawyes') { if (this.net) this.net.send({ t: 'da', n: this.drawIn }); this.finish('1/2-1/2', 'agreement'); this.sync(true); }
+      else if (a === 'drawno') { if (this.net) this.net.send({ t: 'dd', n: this.drawIn }); g.online.dn = this.drawIn; Store.put(g); this.drawIn = -1; this.renderStatus(); }
       else if (a === 'resign') {
         if (!this.armed) { this.armed = true; this.armTimer = setTimeout(() => { this.armed = false; this.renderControls(); }, 3500); this.renderControls(); }
-        else { clearTimeout(this.armTimer); this.armed = false; this.finish(g.userColor === 0 ? '0-1' : '1-0', 'resignation'); this.sync(true); }
+        else {
+          clearTimeout(this.armTimer); this.armed = false;
+          if (this.net) this.net.send({ t: 'rs' });
+          this.finish(g.userColor === 0 ? '0-1' : '1-0', 'resignation'); this.sync(true);
+        }
       }
       else if (a === 'new') this.app.go('play');
       else if (a === 'newopp') this.app.go('play');
@@ -4141,6 +4497,8 @@ const App = K.App = {
   parse() {
     const h = (G.location.hash || '').replace(/^#/, '');
     if (/^g-[A-Za-z0-9-]+$/.test(h)) return { name: 'game', id: K.idOf(h) };
+    const inv = /^o-([a-z0-9]{12})-([wb])$/.exec(h);
+    if (inv) return { name: 'join', code: inv[1], c: inv[2] };
     if (h === 'games') return { name: 'games' };
     return { name: 'play' };
   },
@@ -4163,7 +4521,8 @@ const App = K.App = {
         this.pending = r.id; root.innerHTML = '<div class="empty">Loading your game…</div>'; return;
       }
       this.view = g.ended ? new K.ReviewView(this, g) : new K.PlayView(this, g);
-    } else if (r.name === 'games') this.view = new K.GamesView(this);
+    } else if (r.name === 'join') this.view = new K.JoinView(this, r);
+    else if (r.name === 'games') this.view = new K.GamesView(this);
     else this.view = new K.HomeView(this);
     this.view.mount(root);
     try { G.scrollTo(0, 0); } catch (_) { /* ignore */ }
