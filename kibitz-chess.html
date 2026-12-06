@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Kibitz Chess</title></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><title>Kibitz Chess</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kibitz"><meta name="apple-mobile-web-app-status-bar-style" content="default"></head><body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -74,7 +74,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .brand:hover .logo { transform: rotate(-8deg) scale(1.06); }
 .brand .logo svg { width: 23px; height: 23px; }
 .brand .logo .pcw { --pf: var(--bg); --ps: var(--bg); }
-.nav { display: flex; gap: 2px; margin-left: auto; padding: 3px; background: var(--surface-3); border-radius: calc(13px * var(--rk)); }
+.nav { display: flex; gap: 2px; margin-left: 2px; padding: 3px; background: var(--surface-3); border-radius: calc(13px * var(--rk)); }
 .nav button { background: none; border: 0; padding: 7px 16px; border-radius: calc(10px * var(--rk)); color: var(--ink-2); font-weight: 600; transition: background var(--t1), color var(--t1), box-shadow var(--t1); }
 .nav button:hover { color: var(--ink); }
 .nav button[aria-current="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); }
@@ -511,6 +511,45 @@ symbol.s-letters .lt { fill: var(--pt); font: 800 46px var(--font-display); }
 .panel.invite .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .panel.status .btn.sm + .btn.sm { margin-left: 6px; }
 .panel.status { flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- clocks, friends, quick match */
+.pbar .clk { margin-left: 10px; min-width: 66px; text-align: center; padding: 5px 10px; border-radius: calc(9px * var(--rk)); background: var(--surface-3); color: var(--ink-2); font: 700 18px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; transition: background var(--t1), color var(--t1); }
+.pbar .cap + .clk { margin-left: 10px; }
+.pbar .clk.on { background: var(--ink); color: var(--bg); }
+.pbar .clk.low { background: color-mix(in srgb, var(--bad) 18%, var(--surface-3)); color: var(--bad); }
+.pbar .clk.on.low { background: var(--bad); color: #fff; }
+:root[data-motion="full"] .pbar .clk.on.low { animation: blink 1s ease-in-out infinite; }
+.tcrow { display: grid; gap: 7px; }
+.tcrow .lbl { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.tcrow .seg { justify-self: start; }
+.tcrow .seg button { padding: 6px 11px; min-height: 34px; font-size: 13px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.flist { display: grid; gap: 8px; }
+.frow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: calc(13px * var(--rk)); }
+.frow .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .avatar { width: 30px; height: 30px; font-size: 13px; }
+.banners { display: grid; gap: 8px; }
+.banners:not(:empty) { margin-bottom: 14px; }
+.chal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); }
+.chal .ct { font-weight: 700; }
+.mmbox { display: grid; gap: 10px; }
+.searching { display: flex; align-items: center; gap: 12px; padding: 13px 15px; }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--accent); flex: none; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+:root[data-motion="off"] .spin { animation: none; }
+.ratechg .up { color: var(--good); font-weight: 700; } .ratechg .down { color: var(--bad); font-weight: 700; }
+.lob .seg.fill button { padding-inline: 6px; font-size: 14px; }
+@media (max-width: 480px) { .pbar .clk { font-size: 16px; min-width: 58px; padding: 5px 8px; } }
+
+/* quick match: bullet / blitz / rapid */
+.cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cat { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border-radius: calc(14px * var(--rk)); border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-weight: 700; }
+.cat .ic { width: 26px; height: 26px; }
+.cat small { font-weight: 500; font-size: 12px; color: var(--ink-3, var(--ink-2)); }
+.cat[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cat[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.fpanel { padding: 16px; }
+.fpanel .setup > * { min-width: 0; }
 
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="defs"></defs></svg>
@@ -1523,15 +1562,15 @@ function bookChoose(pos, rnd) {
 // Raising s lowers the slip/greedy odds and sharpens the search, so strength grows smoothly.
 const BOT_TABLE = [
   { elo: 100,  name: 'Pip',     emoji: '🐣', s: 0.0000, tag: 'Just learned how the pieces move.' },
-  { elo: 200,  name: 'Shelly',  emoji: '🐢', s: 0.1021, tag: 'Slow, random and very forgiving.' },
-  { elo: 300,  name: 'Hopper',  emoji: '🐸', s: 0.1956, tag: 'Loves captures, forgets defence.' },
-  { elo: 400,  name: 'Foxy',    emoji: '🦊', s: 0.2850, tag: 'Spots free pieces. Sometimes.' },
-  { elo: 500,  name: 'Waddles', emoji: '🐧', s: 0.3683, tag: 'Plays safe, still hangs the odd piece.' },
-  { elo: 600,  name: 'Hoot',    emoji: '🦉', s: 0.4449, tag: 'Sees one-move threats.' },
-  { elo: 700,  name: 'Ranger',  emoji: '🐺', s: 0.5149, tag: 'Decent tactics, shaky plans.' },
-  { elo: 800,  name: 'Talon',   emoji: '🦅', s: 0.5790, tag: 'Punishes blunders, makes few.' },
-  { elo: 900,  name: 'Ember',   emoji: '🐉', s: 0.6378, tag: 'Solid and sharp, with occasional slips.' },
-  { elo: 1000, name: 'Leo',     emoji: '🦁', s: 0.6920, tag: 'Strong club beginner. Rarely hangs a piece.' }
+  { elo: 200,  name: 'Shelly',  emoji: '🐢', s: 0.0662, tag: 'Slow, random and very forgiving.' },
+  { elo: 300,  name: 'Hopper',  emoji: '🐸', s: 0.1548, tag: 'Loves captures, forgets defence.' },
+  { elo: 400,  name: 'Foxy',    emoji: '🦊', s: 0.2627, tag: 'Spots free pieces. Sometimes.' },
+  { elo: 500,  name: 'Waddles', emoji: '🐧', s: 0.3367, tag: 'Plays safe, still hangs the odd piece.' },
+  { elo: 600,  name: 'Hoot',    emoji: '🦉', s: 0.4069, tag: 'Sees one-move threats.' },
+  { elo: 700,  name: 'Ranger',  emoji: '🐺', s: 0.4776, tag: 'Decent tactics, shaky plans.' },
+  { elo: 800,  name: 'Talon',   emoji: '🦅', s: 0.5503, tag: 'Punishes blunders, makes few.' },
+  { elo: 900,  name: 'Ember',   emoji: '🐉', s: 0.6216, tag: 'Solid and sharp, with occasional slips.' },
+  { elo: 1000, name: 'Leo',     emoji: '🦁', s: 0.6745, tag: 'Strong club beginner. Rarely hangs a piece.' }
 ];
 const BOTS = BOT_TABLE.map(b => ({ elo: b.elo, name: b.name, emoji: b.emoji, tag: b.tag }));
 function derive(s) {
@@ -1911,6 +1950,10 @@ const ICON = {
   save: 'M12 4v11M7 11l5 5 5-5M5 20h14', next: 'M9 5l7 7-7 7M16 5v14', prev: 'M15 5l-7 7 7 7M8 5v14', check: 'M5 12.5l4.5 4.5L19 7.5',
   spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', clock: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   sliders: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4', close: 'M6 6l12 12M18 6L6 18',
+  friends: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6M16 4.3a3.5 3.5 0 010 6.4M18 14.2c2 .6 3.5 2.4 3.5 5.8',
+  bullet: 'M12 2.5c2.8 2.3 4 5 4 8.5v6.5H8V11c0-3.5 1.2-6.2 4-8.5zM8 21.5h8M12 17.5v4',
+  blitz: 'M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z',
+  rapid: 'M12 9v4.5l3 1.8M9.5 2.5h5M12 5a8 8 0 100 16 8 8 0 000-16zM18.5 6l1.5-1.5',
   play: 'M8 5.5v13l11-6.5z', arrow: 'M5 19L19 5M19 5H9M19 5v10'
 };
 K.icon = (n, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
@@ -2240,7 +2283,7 @@ const VALID = {
   coords: v => v === 'out' || v === 'in' || v === 'off', hints: v => typeof v === 'boolean', motion: v => v === 'full' || v === 'quick' || v === 'off',
   theme: v => has(THEMES, v), mode: oneOf('mode'), surface: oneOf('surface'), corners: oneOf('corners'), density: oneOf('density'), font: oneOf('font'),
   blur: v => typeof v === 'boolean',
-  volume: v => v === 'low' || v === 'med' || v === 'high', sfx: v => v === 'wood' || v === 'soft' || v === 'arcade', arrowL: v => typeof v === 'boolean'
+  volume: v => v === 'low' || v === 'med' || v === 'high', sfx: v => ['wood', 'soft', 'click', 'thud', 'marimba', 'glass', 'arcade'].indexOf(v) >= 0, arrowL: v => typeof v === 'boolean'
 };
 const MV = { full: 300, quick: 140, off: 0 };
 const dark = () => {
@@ -2258,7 +2301,7 @@ const Look = K.Look = {
     if (saved && typeof saved === 'object') for (const k in VALID) if (k in saved && VALID[k](saved[k])) this.s[k] = saved[k];
     this.apply();
     // follow the viewer's own light/dark switch and the system setting while the mode is Auto
-    const again = () => { const d = dark(); if (this.s.theme !== 'slate') this.applyTheme(); if (d !== this._dark) { this._dark = d; this.emit(); } };
+    const again = () => { const d = dark(); if (this.s.theme !== 'slate') this.applyTheme(); else this.chrome(); if (d !== this._dark) { this._dark = d; this.emit(); } };
     try { new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (_) { /* ignore */ }
     try { const mq = G.matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', again) : mq.addListener(again)); } catch (_) { /* ignore */ }
   },
@@ -2293,9 +2336,18 @@ const Look = K.Look = {
   // the interface colours: the stock theme comes from the stylesheet, any other is written onto :root
   applyTheme() {
     const s = this.s, st = document.documentElement.style;
-    if (s.theme === 'slate') { THEME_KEYS.forEach(k => st.removeProperty(k)); return; }
-    const v = themeVars(s.theme, dark());
-    for (const k of THEME_KEYS) st.setProperty(k, v[k]);
+    if (s.theme === 'slate') THEME_KEYS.forEach(k => st.removeProperty(k));
+    else { const v = themeVars(s.theme, dark()); for (const k of THEME_KEYS) st.setProperty(k, v[k]); }
+    this.chrome();
+  },
+  // the browser bar / status bar of an installed app takes the page colour
+  chrome() {
+    try {
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); if (!bg) return;
+      let m = document.querySelector('meta[name="theme-color"][data-kz]');
+      if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; m.setAttribute('data-kz', '1'); document.head.appendChild(m); }
+      if (m.content !== bg) m.content = bg;
+    } catch (_) { /* ignore */ }
   }
 };
 })(window);
@@ -2342,8 +2394,20 @@ const PACKS = {
   soft: { name: 'Soft', note: 'Gentle felt', wave: 'sine', lp: 3000,
     move(t) { tone(t, 330, 0.16, { gain: 0.5, att: 0.012, lp: 1400 }); tone(t, 165, 0.2, { gain: 0.45, att: 0.012 }); },
     cap(t) { tone(t, 247, 0.22, { gain: 0.6, att: 0.01, lp: 1200 }); tone(t, 123, 0.26, { gain: 0.6, att: 0.01 }); tick(t, 900, 0.8, 0.07, 0.35); } },
+  click: { name: 'Crisp', note: 'Sharp board click', wave: 'triangle', lp: 6000,
+    move(t) { tick(t, 3200, 2.2, 0.03, 1); tone(t, 260, 0.05, { to: 140, gain: 0.5, lp: 1500 }); },
+    cap(t) { tick(t, 2400, 1.6, 0.06, 1.1); tick(t + 0.03, 3600, 2.4, 0.03, 0.8); tone(t, 200, 0.1, { to: 90, gain: 0.8, lp: 1000 }); } },
+  thud: { name: 'Deep', note: 'Heavy wooden thud', wave: 'sine', lp: 2400,
+    move(t) { tone(t, 110, 0.16, { to: 55, gain: 0.95, lp: 600 }); tick(t, 900, 0.9, 0.05, 0.7); },
+    cap(t) { tone(t, 90, 0.24, { to: 42, gain: 0.95, lp: 500 }); tone(t, 180, 0.12, { to: 90, gain: 0.6, lp: 800 }); tick(t, 700, 0.8, 0.09, 1); } },
+  marimba: { name: 'Marimba', note: 'Warm mallets', wave: 'sine', lp: 3800,
+    move(t) { tone(t, 392, 0.22, { gain: 0.55, att: 0.002, lp: 2400 }); tone(t, 784, 0.12, { gain: 0.18, att: 0.002 }); },
+    cap(t) { tone(t, 294, 0.26, { gain: 0.65, att: 0.002, lp: 2200 }); tone(t + 0.05, 220, 0.3, { gain: 0.5, att: 0.002, lp: 1800 }); tick(t, 1200, 0.8, 0.05, 0.4); } },
+  glass: { name: 'Glass', note: 'Clear chimes', wave: 'sine', lp: 7000,
+    move(t) { tone(t, 1175, 0.32, { gain: 0.28, att: 0.003 }); tone(t, 1760, 0.22, { gain: 0.1, att: 0.003 }); },
+    cap(t) { tone(t, 880, 0.4, { gain: 0.34, att: 0.003 }); tone(t + 0.03, 1319, 0.3, { gain: 0.18, att: 0.003 }); tone(t, 440, 0.3, { gain: 0.15, att: 0.003 }); } },
   arcade: { name: 'Arcade', note: 'Retro bleeps', wave: 'square', lp: 5200,
-    move(t) { tone(t, 620, 0.07, { type: 'square', to: 420, gain: 0.2, lp: 4800 }); },
+    move(t) { tone(t, 620, 0.07, { type: 'square', to: 420, gain: 0.3, lp: 4800 }); },
     cap(t) { tone(t, 420, 0.06, { type: 'square', to: 260, gain: 0.22, lp: 4800 }); tone(t + 0.06, 260, 0.1, { type: 'square', to: 130, gain: 0.22, lp: 4800 }); } }
 };
 
@@ -2358,7 +2422,11 @@ const EV = {
   win: (p, t) => mel(p, t, [523, 659, 784, 1047], 0.11, { gain: 0.32, dur: 0.3 }),
   lose: (p, t) => mel(p, t, [392, 330, 262], 0.16, { gain: 0.3, dur: 0.34 }),
   draw: (p, t) => mel(p, t, [440, 392], 0.15, { gain: 0.28, dur: 0.3 }),
-  illegal: (p, t) => tone(t, 130, 0.16, { type: 'sawtooth', to: 90, gain: 0.3, lp: 520 }),
+  low: (p, t) => { tone(t, 880, 0.09, { type: 'square', gain: 0.14, lp: 3000 }); tone(t + 0.13, 880, 0.09, { type: 'square', gain: 0.14, lp: 3000 }); },
+  tick: (p, t) => { tone(t, 1600, 0.05, { gain: 0.3, att: 0.002 }); tick(t, 2800, 0.9, 0.03, 2.2); },
+  ping: (p, t) => mel(p, t, [880, 1175, 1480], 0.1, { gain: 0.3, dur: 0.35 }),
+  match: (p, t) => mel(p, t, [523, 784, 1047], 0.09, { gain: 0.3, dur: 0.3 }),
+  illegal: (p, t) => tone(t, 200, 0.16, { type: 'sawtooth', to: 135, gain: 0.4, lp: 900 }),
   brilliant: (p, t) => [1319, 1760, 2093, 2637].forEach((f, i) => tone(t + i * 0.055, f, 0.4, { gain: 0.2, att: 0.006 })),
   great: (p, t) => [988, 1319].forEach((f, i) => tone(t + i * 0.07, f, 0.32, { gain: 0.22, att: 0.006 })),
   mistake: (p, t) => tone(t, 247, 0.22, { type: 'triangle', to: 190, gain: 0.35, lp: 1200 }),
@@ -2429,23 +2497,32 @@ const Net = K.Net = {
     return s.split(' ');
   },
   cleanName(s, d) { s = String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20); return s || d; },
-  open(code, cid, onMsg, onState) { return new Conn(code, cid, onMsg, onState); }
+  open(code, cid, onMsg, onState, opts) { return new Conn(code, cid, onMsg, onState, opts); },
+  // a connection that only publishes (to somebody's inbox); it is closed again once its messages have gone out
+  post(code, cid, m) { const c = new Conn(code, cid, null, null, { send: true }); c.send(m); c.closeWhenSent(); return c; }
 };
 
 // one connection: listens with EventSource, publishes with fetch, retries what fails
 class Conn {
-  constructor(code, cid, onMsg, onState) {
-    this.code = code; this.cid = cid; this.onMsg = onMsg; this.onState = onState || (() => {});
+  constructor(code, cid, onMsg, onState, opts) {
+    opts = opts || {};
+    this.code = code; this.cid = cid; this.onMsg = onMsg || (() => {}); this.onState = onState || (() => {}); this.since = opts.since || 'all';
     this.base = Net.relay() + '/kibitz-' + code; this.seen = new Set(); this.queue = []; this.busy = false; this.closed = false; this.state = 'connecting';
-    this.listen();
+    this.skew = 0;   // relay clock minus ours, in seconds (learned from the relay's own "open" message)
+    if (!opts.send) this.listen();
   }
+  // how old a relayed message is, in seconds
+  age(t) { return Date.now() / 1000 + this.skew - (+t || 0); }
   set(s) { if (s !== this.state) { this.state = s; try { this.onState(s); } catch (e) { console.error(e); } } }
   listen() {
     if (this.closed) return;
     let es;
-    try { es = new EventSource(this.base + '/sse?since=all'); } catch (_) { this.set('down'); this.again = setTimeout(() => this.listen(), 5000); return; }
+    try { es = new EventSource(this.base + '/sse?since=' + encodeURIComponent(this.since)); } catch (_) { this.set('down'); this.again = setTimeout(() => this.listen(), 5000); return; }
     this.es = es;
-    es.onopen = () => this.set('ok');
+    es.onopen = ev => {
+      this.set('ok');
+      if (ev && typeof ev.data === 'string') { try { const d = JSON.parse(ev.data); if (d && d.time) this.skew = d.time - Date.now() / 1000; } catch (_) { /* ignore */ } }
+    };
     es.onerror = () => {
       this.set('down');
       if (es.readyState === 2) { this.again = setTimeout(() => { if (this.es === es) this.listen(); }, 4000); }   // the browser gave up: try again ourselves
@@ -2457,7 +2534,7 @@ class Conn {
       let m; try { m = JSON.parse(d.message); } catch (_) { return; }
       if (!m || typeof m !== 'object' || typeof m.c !== 'string' || typeof m.t !== 'string') return;
       this.set('ok');
-      try { this.onMsg(m); } catch (e) { console.error(e); }
+      try { this.onMsg(m, { time: d.time || 0, age: this.age(d.time) }); } catch (e) { console.error(e); }
     };
   }
   // `key`: a newer message with the same key replaces one still waiting to go out (only the latest move list matters)
@@ -2506,8 +2583,9 @@ class Conn {
 }
 
 // ---------------------------------------------------------------- game records and links
-K.onlineGame = (color, name) => ({
+K.onlineGame = (color, name, tc) => ({
   id: Store.newId(), v: 1, source: 'online', created: Date.now(), botIdx: null, userColor: color, startFen: C.START_FEN,
+  tc: tc || null, clk: K.newClock(tc),
   moves: [], sans: [], ended: false, result: '*', reason: '', review: null, event: 'Online game',
   white: color === 0 ? name : 'Friend', black: color === 1 ? name : 'Friend',
   online: { code: Net.newCode(), cid: Net.newCid(), host: true, name, peer: '', joined: false }
@@ -2515,13 +2593,15 @@ K.onlineGame = (color, name) => ({
 // the link a friend opens; the last letter is the colour of the person who made the invite
 K.inviteLink = g => {
   let base = ''; try { base = G.location.href.split('#')[0]; } catch (_) { /* ignore */ }
-  return base + '#o-' + g.online.code + '-' + (g.online.host ? (g.userColor === 0 ? 'w' : 'b') : (g.userColor === 0 ? 'b' : 'w'));
+  return base + '#o-' + g.online.code + '-' + (g.online.host ? (g.userColor === 0 ? 'w' : 'b') : (g.userColor === 0 ? 'b' : 'w')) + (g.tc ? '-t' + g.tc.m + 'i' + g.tc.i : '');
 };
 // accepts a whole invite link or just "code-w"
 K.parseInvite = text => {
-  const m = /(?:^|[#\/\s])(?:o-)?([a-z0-9]{12})-([wb])(?:\s|$)/i.exec(String(text || '').trim());
-  return m ? { code: m[1].toLowerCase(), c: m[2].toLowerCase() } : null;
+  const m = /(?:^|[#\/\s])(?:o-)?([a-z0-9]{12})-([wb])(?:-t(\d{1,2})i(\d{1,2}))?(?:\s|$)/i.exec(String(text || '').trim());
+  return m ? { code: m[1].toLowerCase(), c: m[2].toLowerCase(), tc: K.parseTc(m[3], m[4]) } : null;
 };
+// only the preset time controls are accepted from a link or from the relay
+K.parseTc = (m, i) => { const t = K.TC.find(x => x.m === +m && x.i === +i && x.m > 0); return t ? { m: t.m, i: t.i } : null; };
 K.findOnline = code => Store.list().find(g => g.source === 'online' && g.online && g.online.code === code) || null;
 
 // opening an invite: find or create this browser's side of the game, then go to it
@@ -2559,7 +2639,7 @@ K.JoinView = class {
     g = g || K.findOnline(code);
     if (!g) {
       const name = Net.cleanName(K.Prefs.get('name', ''), 'Friend'), mine = c === 'w' ? 1 : 0;
-      g = K.onlineGame(mine, name);
+      g = K.onlineGame(mine, name, this.r.tc || null);
       g.online.code = code; g.online.host = false;
       g.white = mine === 0 ? name : 'Friend'; g.black = mine === 1 ? name : 'Friend';
       Store.put(g);
@@ -3123,7 +3203,45 @@ K.copy = async text => { try { await navigator.clipboard.writeText(text); return
 
 K.REASON = {
   checkmate: 'by checkmate', stalemate: 'by stalemate', 'insufficient material': 'by insufficient material',
-  'fifty-move rule': 'by the fifty-move rule', 'threefold repetition': 'by repetition', resignation: 'by resignation', agreement: 'by agreement'
+  'fifty-move rule': 'by the fifty-move rule', 'threefold repetition': 'by repetition', resignation: 'by resignation', agreement: 'by agreement',
+  time: 'on time', 'time vs insufficient material': 'out of time, but no way to mate'
+};
+
+// ---------------------------------------------------------------- time controls
+// m: minutes on each clock, i: seconds added after every move
+K.TC = [
+  { id: 'u', m: 0, i: 0, label: 'No clock' }, { id: '1', m: 1, i: 0, label: '1 min' }, { id: '1p1', m: 1, i: 1, label: '1 | 1' }, { id: '2p1', m: 2, i: 1, label: '2 | 1' }, { id: '3', m: 3, i: 0, label: '3 min' },
+  { id: '3p2', m: 3, i: 2, label: '3 | 2' }, { id: '5', m: 5, i: 0, label: '5 min' }, { id: '10', m: 10, i: 0, label: '10 min' },
+  { id: '10p5', m: 10, i: 5, label: '10 | 5' }, { id: '15p10', m: 15, i: 10, label: '15 | 10' }
+];
+K.TCATS = [
+  { id: 'bullet', name: 'Bullet', icon: 'bullet', tcs: ['1', '1p1', '2p1'] },
+  { id: 'blitz', name: 'Blitz', icon: 'blitz', tcs: ['3', '3p2', '5'] },
+  { id: 'rapid', name: 'Rapid', icon: 'rapid', tcs: ['10', '10p5', '15p10'] }
+];
+K.tcCat = id => K.TCATS.find(c => c.tcs.includes(id)) || null;
+K.tcById = id => K.TC.find(t => t.id === id) || K.TC[0];
+K.tcObj = id => { const t = K.tcById(id); return t.m ? { m: t.m, i: t.i } : null; };
+K.tcId = tc => (tc && (K.TC.find(t => t.m === tc.m && t.i === tc.i) || {}).id) || 'u';
+K.tcLabel = tc => (K.TC.find(t => tc && t.m === tc.m && t.i === tc.i) || K.TC[0]).label;
+// the starting clock state of a new game (the clocks begin once both sides have moved)
+K.newClock = tc => tc ? { w: tc.m * 60000, b: tc.m * 60000, at: 0, run: -1 } : null;
+K.fmtClock = ms => {
+  ms = Math.max(0, ms);
+  if (ms < 10000) return (Math.ceil(ms / 100) / 10).toFixed(1);
+  const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0') : m + ':' + String(r).padStart(2, '0');
+};
+// can `color` still checkmate with what it has left? (used when the other side runs out of time)
+K.canMate = (fen, color) => {
+  const codes = K.fenBoard(fen); let minors = 0;
+  for (let s = 0; s < 64; s++) {
+    const c = codes[s]; if (!c || (c >> 3) !== color) continue;
+    const t = c & 7; if (t === 6) continue;
+    if (t === 1 || t === 4 || t === 5) return true;
+    minors++;
+  }
+  return minors >= 2;
 };
 
 K.botOf = g => (g.botIdx !== null && g.botIdx !== undefined && C.BOTS[g.botIdx]) || null;
@@ -3138,8 +3256,9 @@ K.outcome = g => {
 };
 K.headline = g => {
   const o = K.outcome(g), why = K.REASON[g.reason] || '';
+  const lostTime = g.reason === 'time';
   if (o === 'w') return { big: 'You won', sub: why };
-  if (o === 'l') return { big: g.reason === 'resignation' && g.resigned === 'user' ? 'You resigned' : 'You lost', sub: g.reason === 'resignation' && g.resigned === 'user' ? '' : why };
+  if (o === 'l') return { big: g.reason === 'resignation' && g.resigned === 'user' ? 'You resigned' : (lostTime && g.timedOut === 'user' ? 'You ran out of time' : 'You lost'), sub: g.reason === 'resignation' && g.resigned === 'user' ? '' : (lostTime && g.timedOut === 'user' ? '' : why) };
   if (o === 'd') return { big: 'Draw', sub: why };
   return { big: g.result === '*' || !g.result ? 'Unfinished' : 'Game over', sub: '' };
 };
@@ -3153,6 +3272,8 @@ K.pgnOf = g => {
   const headers = { Event: bot ? 'Game vs ' + bot.name : (g.event || 'Imported game'), Site: 'Kibitz Chess', Date: date, White: white, Black: black };
   if (bot) headers[g.userColor === 0 ? 'BlackElo' : 'WhiteElo'] = String(bot.elo);
   if (g.reason === 'resignation') headers.Termination = 'resignation';
+  if (g.reason === 'time' || g.reason === 'time vs insufficient material') headers.Termination = 'time forfeit';
+  if (g.tc) headers.TimeControl = (g.tc.m * 60) + (g.tc.i ? '+' + g.tc.i : '');
   return C.buildPGN(headers, g.sans || [], g.result && g.ended ? g.result : '*', g.startFen);
 };
 
@@ -3213,6 +3334,244 @@ K.saveText = async (filename, text) => {
 };
 })(window);
 
+// rating.js — your own rating, on the same scale as the bots (100–1000). It moves after rated games:
+// games against the bots and quick matches. Games against friends and takebacks do not count.
+(function (G) {
+'use strict';
+const K = G.Kibitz, C = G.Chess;
+
+K.Rating = {
+  START: 400,
+  get() {
+    const v = K.Prefs.get('rating', null);
+    if (v && typeof v.r === 'number' && v.r >= 100 && v.r <= 3000) return { r: Math.round(v.r), n: Math.max(0, v.n | 0) };
+    return { r: this.START, n: 0 };
+  },
+  provisional() { return this.get().n < 10; },
+  kFactor(n) { return n < 10 ? 48 : n < 30 ? 32 : 20; },
+  expected(r, opp) { return 1 / (1 + Math.pow(10, (opp - r) / 400)); },
+  // the bot whose rating is closest to yours
+  suggest() {
+    const r = this.get().r; let best = 0;
+    C.BOTS.forEach((b, i) => { if (Math.abs(b.elo - r) < Math.abs(C.BOTS[best].elo - r)) best = i; });
+    return best;
+  },
+  oppRating(g) { const b = K.botOf(g); return b ? b.elo : (g.online && g.online.orat) || 0; },
+  // called once when a game ends
+  apply(g) {
+    if (!g.rated || g.tb || g.rdone || !g.ended || (g.moves || []).length < 4) return null;
+    const opp = this.oppRating(g), o = K.outcome(g); if (!opp || !o) return null;
+    const cur = this.get(), s = o === 'w' ? 1 : o === 'd' ? 0.5 : 0;
+    const next = Math.max(100, Math.min(3000, Math.round(cur.r + this.kFactor(cur.n) * (s - this.expected(cur.r, opp)))));
+    g.rdone = true; g.rbefore = cur.r; g.rafter = next;
+    K.Prefs.set('rating', { r: next, n: cur.n + 1 });
+    return { before: cur.r, after: next };
+  }
+};
+})(window);
+
+// social.js — friends, challenges and quick matches. Everything runs through the same public relay as friend games:
+//  · every browser listens on its own "inbox" topic (named after a random id), where friends drop challenges
+//  · quick match uses one lobby topic per time control, with a small seek / claim / ok handshake (see claim() below)
+(function (G) {
+'use strict';
+const K = G.Kibitz, Net = K.Net, Store = K.Store, esc = K.esc;
+const ID = /^[a-z0-9]{10}$/, CODE = /^[a-z0-9]{12}$/;
+const clampR = r => (r > 0 && r < 4000 ? Math.round(r) : 0);
+
+const S = K.Social = {
+  pending: [],            // challenges / friend offers waiting for an answer
+  mm: { phase: 'idle' }, // quick match state: idle | search | none | done
+  subs: new Set(),
+  on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
+  _emit() { for (const f of this.subs) { try { f(); } catch (e) { console.error(e); } } },
+
+  // ------------------------------------------------------------ who I am
+  uid() { let u = K.Prefs.get('uid', ''); if (!ID.test(u)) { u = Net.newCode().slice(0, 10); K.Prefs.set('uid', u); } return u; },
+  did() { let c = K.Prefs.get('did', ''); if (!/^[a-z0-9]{8}$/.test(c)) { c = Net.newCid(); K.Prefs.set('did', c); } return c; },
+  myName() { return Net.cleanName(K.Prefs.get('name', ''), 'Player'); },
+  friends() { const f = K.Prefs.get('friends', []); return Array.isArray(f) ? f.filter(x => x && ID.test(x.id)) : []; },
+  addFriend(id, name) {
+    if (!ID.test(id) || id === this.uid()) return false;
+    const list = this.friends(), n = Net.cleanName(name, 'Friend'), at = list.findIndex(x => x.id === id);
+    if (at >= 0) list[at].n = n; else list.push({ id, n });
+    K.Prefs.set('friends', list); this._emit(); return true;
+  },
+  sent() { const f = K.Prefs.get('sent', []); return Array.isArray(f) ? f.filter(x => x && ID.test(x.id)) : []; },
+  unsend(id) { K.Prefs.set('sent', this.sent().filter(x => x.id !== id)); this._emit(); },
+  // ask someone to be friends; they see it under Requests and as a banner while their page is open
+  sendRequest(id, name) {
+    if (!ID.test(id) || id === this.uid()) return;
+    if (this.friends().some(f => f.id === id)) { K.toast('Already friends'); return; }
+    if (!Net.supported()) { K.toast('Friends need the hosted copy of this page.'); return; }
+    const n = Net.cleanName(name, 'Friend'), inc = this.pending.find(p => p.kind === 'fr' && p.id === id);
+    if (inc) { this.answerFriend(id, true); return; }
+    const list = this.sent().filter(x => x.id !== id); list.push({ id, n }); K.Prefs.set('sent', list.slice(-20));
+    Net.post('u-' + id, this.did(), { t: 'fq', fu: this.uid(), n: this.myName() });
+    K.toast('Request sent to ' + n); this._emit();
+  },
+  removeFriend(id) { K.Prefs.set('friends', this.friends().filter(x => x.id !== id)); this._emit(); },
+  myLink() {
+    let base = ''; try { base = G.location.href.split('#')[0]; } catch (_) { /* ignore */ }
+    return base + '#f-' + this.uid() + '-' + encodeURIComponent(this.myName());
+  },
+  // a pasted friend link or code
+  parseFriend(text) {
+    const m = /(?:^|[#\/\s])f-([a-z0-9]{10})(?:-([^\s]*))?/i.exec(String(text || '').trim());
+    if (!m) return null;
+    let n = m[2] || ''; try { n = decodeURIComponent(n); } catch (_) { /* keep as is */ }
+    return { id: m[1].toLowerCase(), n: Net.cleanName(n, 'Friend') };
+  },
+
+  // ------------------------------------------------------------ inbox
+  init() {
+    if (!Net.supported() || this.inbox) return;
+    this.handled = new Set(K.Prefs.get('handled', []));
+    this.inbox = Net.open('u-' + this.uid(), this.did(), (m, info) => this.onInbox(m, info), null, { since: 'all' });
+    this.renderBanners();
+  },
+  markHandled(code) { this.handled.add(code); K.Prefs.set('handled', Array.from(this.handled).slice(-60)); },
+  onInbox(m, info) {
+    if (m.t === 'ch') {
+      const code = String(m.code || ''), fu = String(m.fu || '');
+      if (!CODE.test(code) || !ID.test(fu) || fu === this.uid() || this.handled.has(code) || info.age > 6 * 3600) return;
+      if (K.findOnline(code)) return;
+      if (this.pending.some(p => p.code === code)) return;
+      const tc = Array.isArray(m.tc) ? K.parseTc(m.tc[0], m.tc[1]) : null;
+      this.pending.push({ kind: 'ch', code, fu, n: Net.cleanName(m.n, 'Friend'), w: m.w === 'b' ? 'b' : 'w', tc, r: clampR(+m.r) });
+      K.Sound.play('ping'); this.renderBanners();
+    } else if (m.t === 'fq') {
+      const fu = String(m.fu || ''); if (!ID.test(fu) || fu === this.uid() || info.age > 12 * 3600) return;
+      if (this.friends().some(f => f.id === fu)) { Net.post('u-' + fu, this.did(), { t: 'fa', fu: this.uid(), n: this.myName() }); return; }
+      if (this.handled.has('fq-' + fu) || this.pending.some(p => p.kind === 'fr' && p.id === fu)) return;
+      if (this.sent().some(x => x.id === fu)) { this.unsend(fu); this.addFriend(fu, m.n); Net.post('u-' + fu, this.did(), { t: 'fa', fu: this.uid(), n: this.myName() }); K.toast(Net.cleanName(m.n, 'Friend') + ' added'); return; }
+      this.pending.push({ kind: 'fr', id: fu, n: Net.cleanName(m.n, 'Friend') });
+      K.Sound.play('ping'); this.renderBanners(); this._emit();
+    } else if (m.t === 'fa') {
+      const fu = String(m.fu || ''); if (!ID.test(fu) || fu === this.uid()) return;
+      const was = this.friends().some(f => f.id === fu);
+      this.unsend(fu); this.addFriend(fu, m.n); if (!was) K.toast(Net.cleanName(m.n, 'Friend') + ' accepted your request');
+    } else if (m.t === 'chd') {
+      const code = String(m.code || ''), g = K.findOnline(code);
+      if (g && g.online.host && !g.online.joined && !g.ended) {
+        const who = (g.online.to && g.online.to.n) || 'Your friend';
+        Store.del(g.id); K.toast(who + ' declined your challenge');
+        if (K.App.view && K.App.view.g && K.App.view.g.id === g.id) K.App.go('play');
+      }
+    }
+  },
+  offerFriend(id, name) {
+    if (!ID.test(id) || id === this.uid() || this.friends().some(f => f.id === id)) return;
+    if (!this.pending.some(p => p.kind === 'fr' && p.id === id)) this.pending.push({ kind: 'fr', id, n: Net.cleanName(name, 'Friend') });
+    this.renderBanners();
+  },
+
+  // ------------------------------------------------------------ challenges
+  challenge(friend, tc, colorChoice) {
+    const name = this.myName(), color = colorChoice === 'r' ? (Math.random() < 0.5 ? 0 : 1) : (colorChoice === 'b' ? 1 : 0);
+    const g = K.onlineGame(color, name, tc || null);
+    g.online.to = { id: friend.id, n: friend.n };
+    g.white = color === 0 ? name : friend.n; g.black = color === 1 ? name : friend.n;
+    Store.put(g);
+    Net.post('u-' + friend.id, this.did(), { t: 'ch', fu: this.uid(), n: name, code: g.online.code, w: color === 0 ? 'w' : 'b', tc: tc ? [tc.m, tc.i] : 0, r: K.Rating.get().r });
+    return g;
+  },
+  answer(code, yes) {
+    const at = this.pending.findIndex(p => p.code === code); if (at < 0) return;
+    const p = this.pending.splice(at, 1)[0];
+    this.markHandled(code); this.renderBanners();
+    if (!yes) { Net.post('u-' + p.fu, this.did(), { t: 'chd', code }); return; }
+    this.addFriend(p.fu, p.n);
+    const name = this.myName(), mine = p.w === 'w' ? 1 : 0;
+    const g = K.onlineGame(mine, name, p.tc);
+    g.online.code = code; g.online.host = false; g.online.from = { id: p.fu, n: p.n };
+    g.white = mine === 0 ? name : p.n; g.black = mine === 1 ? name : p.n;
+    Store.put(g); K.App.go('game', g.id);
+  },
+  answerFriend(id, yes) {
+    const at = this.pending.findIndex(p => p.kind === 'fr' && p.id === id); if (at < 0) return;
+    const p = this.pending.splice(at, 1)[0];
+    this.handled.add('fq-' + p.id); K.Prefs.set('handled', Array.from(this.handled).slice(-60));
+    if (yes) { this.addFriend(p.id, p.n); Net.post('u-' + p.id, this.did(), { t: 'fa', fu: this.uid(), n: this.myName() }); K.toast(p.n + ' added'); }
+    this.renderBanners(); this._emit();
+  },
+  renderBanners() {
+    const el = document.getElementById('banners'); if (!el) return;
+    el.innerHTML = this.pending.map(p => p.kind === 'fr'
+      ? `<div class="panel chal" role="alert"><div class="grow"><div class="ct">${esc(p.n)} wants to be friends</div></div>
+          <button class="btn sm primary" type="button" data-fr="${esc(p.id)}" data-yes="1">Accept</button><button class="btn sm" type="button" data-fr="${esc(p.id)}">Decline</button></div>`
+      : `<div class="panel chal" role="alert"><div class="grow"><div class="ct">${esc(p.n)} challenges you</div><div class="note">${esc(K.tcLabel(p.tc))} · you play ${p.w === 'w' ? 'Black' : 'White'}${p.r ? ' · rating ' + p.r : ''} · casual</div></div>
+          <button class="btn sm primary" type="button" data-ch="${esc(p.code)}" data-yes="1">Accept</button><button class="btn sm" type="button" data-ch="${esc(p.code)}">Decline</button></div>`).join('');
+  },
+  bind() {
+    const el = document.getElementById('banners'); if (!el || el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ch) this.answer(b.dataset.ch, !!b.dataset.yes);
+      else if (b.dataset.fr) this.answerFriend(b.dataset.fr, !!b.dataset.yes);
+    });
+  },
+
+  // ------------------------------------------------------------ quick match
+  // Everybody who is searching posts a "sk" (seek) to the lobby topic of their time control and repeats it every 12 s.
+  // Two seekers should end up in one game, never three in a mess, so only ONE side of a pair acts: the one with the higher
+  // id "claims" the other (cl). The claimed side answers "ok" if it is still free and joins the game the claimer made.
+  // A seeker with a claim of its own on the way ignores claims aimed at it, and a late "ok" is dropped; the player who
+  // joined a game that never starts leaves it again after a few seconds (see PlayView.watchStart).
+  seek(tcId) {
+    if (!Net.supported()) return;
+    this.cancelSeek(true);
+    const mm = this.mm = { phase: 'search', t0: Date.now(), tc: tcId, cid: Net.newCid(), claim: null, blocked: new Map(), net: 'connecting' };
+    mm.conn = Net.open('mm-' + tcId, mm.cid, (m, info) => this.onLobby(mm, m, info), s => { mm.net = s; this._emit(); }, { since: '2m' });
+    const ann = () => { if (mm.phase === 'search') mm.conn.send({ t: 'sk', n: this.myName(), r: K.Rating.get().r }, 'sk'); };
+    ann(); mm.ann = setInterval(ann, 12000);
+    mm.tick = setInterval(() => { if (mm.phase === 'search' && Date.now() - mm.t0 > 45000) this.giveUp(mm); this._emit(); }, 1000);
+    this._emit();
+  },
+  stop(mm, flush) {
+    clearInterval(mm.ann); clearInterval(mm.tick); if (mm.claim) clearTimeout(mm.claim.timer);
+    if (mm.conn) { mm.conn.close(!!flush); mm.conn = null; }
+  },
+  giveUp(mm) { if (this.mm !== mm || mm.phase !== 'search') return; this.stop(mm); mm.phase = 'none'; this._emit(); },
+  cancelSeek(quiet) { const mm = this.mm; if (mm && mm.phase === 'search') { this.stop(mm); mm.phase = 'idle'; } if (!quiet) this._emit(); },
+  onLobby(mm, m, info) {
+    if (this.mm !== mm || mm.phase !== 'search' || m.c === mm.cid || info.age > 40) return;
+    if (m.t === 'sk') {
+      if (mm.claim || !(mm.cid > m.c)) return;
+      const until = mm.blocked.get(m.c); if (until && until > Date.now()) return;
+      this.claim(mm, m);
+    } else if (m.t === 'cl') {
+      if (m.to !== mm.cid || mm.claim || !CODE.test(String(m.code || ''))) return;
+      this.accept(mm, m);
+    } else if (m.t === 'ok') {
+      if (mm.claim && m.to === mm.cid && m.code === mm.claim.code) this.matched(mm, mm.claim.g);
+    }
+  },
+  claim(mm, seek) {
+    const name = this.myName(), color = Math.random() < 0.5 ? 0 : 1, tc = K.tcObj(mm.tc), other = Net.cleanName(seek.n, 'Player');
+    const g = K.onlineGame(color, name, tc);
+    g.rated = true; g.online.mm = true; g.online.orat = clampR(+seek.r);
+    g.white = color === 0 ? name : other; g.black = color === 1 ? name : other;
+    const timer = setTimeout(() => { if (mm.claim && mm.claim.g === g) { mm.claim = null; mm.blocked.set(seek.c, Date.now() + 20000); } }, 7000);
+    mm.claim = { code: g.online.code, to: seek.c, g, timer };
+    mm.conn.send({ t: 'cl', to: seek.c, code: g.online.code, w: color === 0 ? 'w' : 'b', n: name, r: K.Rating.get().r });
+  },
+  accept(mm, cl) {
+    const name = this.myName(), mine = cl.w === 'w' ? 1 : 0, other = Net.cleanName(cl.n, 'Player');
+    const g = K.onlineGame(mine, name, K.tcObj(mm.tc));
+    g.online.code = cl.code; g.online.host = false; g.online.mm = true; g.online.orat = clampR(+cl.r); g.rated = true;
+    g.white = mine === 0 ? name : other; g.black = mine === 1 ? name : other;
+    mm.conn.send({ t: 'ok', to: cl.c, code: cl.code });
+    this.matched(mm, g);
+  },
+  matched(mm, g) {
+    Store.put(g); mm.phase = 'done'; this.stop(mm, true); this.mm = { phase: 'idle' };
+    K.Sound.play('match'); this._emit(); K.App.go('game', g.id);
+  }
+};
+})(window);
+
 // settings.js — the Appearance panel: piece set, piece colours, board theme, interface theme and style, coordinates, move hints, motion.
 // A right-hand drawer on wide screens, a bottom sheet on phones, with a live preview board at the top.
 (function (G) {
@@ -3228,7 +3587,7 @@ const SEGS = {
   coords: [['out', 'Outside'], ['in', 'Inside'], ['off', 'Off']],
   motion: [['full', 'Full'], ['quick', 'Quick'], ['off', 'Off']],
   volume: [['low', 'Low'], ['med', 'Medium'], ['high', 'High']],
-  sfx: [['wood', 'Wood'], ['soft', 'Soft'], ['arcade', 'Arcade']],
+  sfx: [['wood', 'Wood'], ['soft', 'Soft'], ['click', 'Crisp'], ['thud', 'Deep'], ['marimba', 'Marimba'], ['glass', 'Glass'], ['arcade', 'Arcade']],
   mode: Look.STYLES.mode, surface: Look.STYLES.surface, corners: Look.STYLES.corners, density: Look.STYLES.density, font: Look.STYLES.font
 };
 const FONT_CSS = { modern: 'Inter, system-ui, sans-serif', classic: 'Fraunces, Georgia, serif', rounded: 'Nunito, ui-rounded, system-ui, sans-serif', mono: '"IBM Plex Mono", ui-monospace, monospace' };
@@ -3306,6 +3665,11 @@ const S = K.Settings = {
             ${seg('volume', 'Volume')}
             ${seg('sfx', 'Sound set')}
           </section>
+          <section class="sec" id="sec-install" aria-labelledby="h-install" hidden>
+            <h3 class="h3" id="h-install">Install</h3>
+            <p class="hintline" id="install-hint" style="margin-top:-4px"></p>
+            <button class="btn" type="button" id="btn-install" data-install hidden>Add to home screen</button>
+          </section>
         </div>
         <div class="sheet-f"><button class="btn ghost" type="button" data-reset>Reset to defaults</button><button class="btn primary" type="button" data-close>Done</button></div>
       </section>`;
@@ -3321,6 +3685,7 @@ const S = K.Settings = {
   onClick(e) {
     if (e.target.closest('[data-close]')) { this.close(); return; }
     if (e.target.closest('[data-reset]')) { Look.reset(); return; }
+    if (e.target.closest('[data-install]')) { K.App.install(); return; }
     if (e.target.closest('[data-hints]')) { Look.set({ hints: !Look.s.hints }); return; }
     if (e.target.closest("#sw-blur")) { Look.set({ blur: !Look.s.blur }); return; }
     if (e.target.closest('#sw-arrowl')) { Look.set({ arrowL: !Look.s.arrowL }); return; }
@@ -3342,6 +3707,14 @@ const S = K.Settings = {
     });
     document.getElementById('motion-hint').textContent = MOTION_HINT[Look.s.motion];
     const reset = this.el.querySelector('[data-reset]'); if (reset) reset.disabled = Look.isDefault();
+    const A = K.App, sec = document.getElementById('sec-install');
+    if (sec) {
+      sec.hidden = !A.canInstall();
+      document.getElementById('btn-install').hidden = !A.deferred;
+      document.getElementById('install-hint').textContent = A.deferred ? 'Put Kibitz on your home screen with its own icon. It opens full screen and works offline.'
+        : A.ios() ? 'To install: tap the Share button in Safari, then Add to Home Screen. It gets its own icon and opens full screen.'
+        : 'To install: open your browser menu and choose Install app or Add to Home screen. It gets its own icon and opens full screen.';
+    }
   },
 
   open(opener) {
@@ -3386,9 +3759,9 @@ const S = K.Settings = {
 const K = G.Kibitz, C = G.Chess, esc = K.esc, Store = K.Store;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-function freshGame(botIdx, color) {
+function freshGame(botIdx, color, tc) {
   return {
-    id: Store.newId(), v: 1, source: 'play', created: Date.now(), botIdx, userColor: color,
+    id: Store.newId(), v: 1, source: 'play', created: Date.now(), botIdx, userColor: color, tc: tc || null, clk: K.newClock(tc), rated: true,
     startFen: C.START_FEN, moves: [], sans: [], ended: false, result: '*', reason: '', review: null
   };
 }
@@ -3406,7 +3779,8 @@ K.HomeView = class {
     this.sel = clamp(+K.Prefs.get('bot', 3) || 0, 0, C.BOTS.length - 1);
     const c = K.Prefs.get('color', 'w'); this.color = c === 'b' || c === 'r' ? c : 'w';
     const fc = K.Prefs.get('fcolor', 'r'); this.fcolor = fc === 'b' || fc === 'w' ? fc : 'r';
-    this.mode = K.Prefs.get('lobby', 'bots') === 'friend' ? 'friend' : 'bots';
+    const lm = K.Prefs.get('lobby', 'bots'); this.mode = lm === 'online' ? lm : 'bots';
+    this.tc = K.tcById(K.Prefs.get('tc', 'u')).id;
     this.root.innerHTML = `
       <div class="gl lobby">
         <div class="bstack" id="stack">
@@ -3418,8 +3792,8 @@ K.HomeView = class {
           <div id="resume"></div>
           <section class="panel lob" id="lob">
             <div class="seg fill" role="group" aria-label="Who do you want to play?" id="modes">
-              <button type="button" data-mode="bots" aria-pressed="true">Play a bot</button>
-              <button type="button" data-mode="friend" aria-pressed="false">Play a friend</button>
+              <button type="button" data-mode="bots" aria-pressed="true">Bots</button>
+              <button type="button" data-mode="online" aria-pressed="false">Quick match</button>
             </div>
             <div class="lob-head" id="lob-head"></div>
             <div class="pane" id="pane-bots">
@@ -3431,16 +3805,19 @@ K.HomeView = class {
               <p class="hintline">Bot ratings are a rough scale, tuned by playing the bots against each other. They are not official chess.com or FIDE ratings.</p>
             </div>
             <div class="pane" id="pane-friend" hidden></div>
+            <div class="pane" id="pane-online" hidden></div>
           </section>
         </aside>
       </div>`;
     this.board = new K.Board(document.getElementById('bw'), { onMove: () => false });
-    this.renderPick(); this.renderSetup(); this.renderFriend(); this.renderMode(); this.renderBars(); this.renderResume();
+    this.renderPick(); this.renderSetup(); this.renderOnline(); this.renderMode(); this.renderBars(); this.renderResume();
     this.showStart(false, true);
     this.click = e => this.onClick(e);
     root.addEventListener('click', this.click);
     this.keyh = e => this.onKey(e); root.addEventListener('keydown', this.keyh);
     this.off = Store.onChange(() => this.renderResume());
+    this.fsig = JSON.stringify(K.Social.friends());
+    this.offSoc = K.Social.on(() => { if (this.dead) return; const sg = JSON.stringify(K.Social.friends()); if (sg !== this.fsig) { this.fsig = sg; } this.renderMM(); });
     if ('IntersectionObserver' in G) {
       this.io = new IntersectionObserver(es => { this.visible = es.some(x => x.isIntersecting); }, { threshold: 0.4 });
       this.io.observe(document.getElementById('bw'));
@@ -3450,7 +3827,7 @@ K.HomeView = class {
   }
   unmount() {
     this.dead = true; clearTimeout(this.t);
-    this.root.removeEventListener('click', this.click); this.root.removeEventListener('keydown', this.keyh); if (this.off) this.off();
+    this.root.removeEventListener('click', this.click); this.root.removeEventListener('keydown', this.keyh); if (this.off) this.off(); if (this.offSoc) this.offSoc();
     if (this.io) this.io.disconnect();
     if (this.board) this.board.destroy();
   }
@@ -3487,40 +3864,59 @@ K.HomeView = class {
 
   // ----- panels
   renderMode() {
-    const f = this.mode === 'friend';
-    this.root.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode)));
-    document.getElementById('pane-bots').hidden = f; document.getElementById('pane-friend').hidden = !f;
-    document.getElementById('lob-head').innerHTML = f
-      ? `<p class="eyebrow">Live 1v1 · Send a link · Game review</p><h1 class="h-title">Play a friend, then review the game together.</h1><p class="sub">Make an invite link and send it. When your friend opens it the game starts, on their phone or computer.</p>`
-      : `<p class="eyebrow">10 bots · Elo 100–1000 · Game review</p><h1 class="h-title">Play a bot, then see exactly where the game turned.</h1><p class="sub">Every move is rated afterwards, from brilliant to blunder, with the better line you missed.</p>`;
+    const f = this.mode;
+    this.root.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === f)));
+    document.getElementById('pane-bots').hidden = f !== 'bots'; document.getElementById('pane-friend').hidden = f !== 'friend'; document.getElementById('pane-online').hidden = f !== 'online';
+    document.getElementById('lob-head').innerHTML = f === 'friend'
+      ? `<p class="eyebrow">Friends · Challenges · Game review</p><h1 class="h-title">Challenge a friend, then review the game together.</h1><p class="sub">Add your friend once. After that you can challenge them from here and they accept in the game.</p>`
+      : f === 'online'
+        ? `<h1 class="h-title">Quick match</h1>`
+        : `<p class="eyebrow">10 bots · Elo 100–1000 · Game review</p><h1 class="h-title">Play a bot, then see exactly where the game turned.</h1><p class="sub">Every move is rated afterwards, from brilliant to blunder, with the better line you missed.</p>`;
     this.renderBars();
   }
-  renderFriend() {
-    const el = document.getElementById('pane-friend'); if (!el) return;
-    const ok = K.Net.supported(), on = c => `aria-pressed="${this.fcolor === c}"`;
-    const keep = document.getElementById('fr-join'), joinVal = keep ? keep.value : '', nameEl = document.getElementById('fr-name'), nameVal = nameEl ? nameEl.value : K.Prefs.get('name', '');
+  timeSeg() {
+    return `<div class="tcrow"><span class="lbl">Time</span><div class="seg" role="group" aria-label="Time control">${K.TC.map(t => `<button type="button" data-tc="${t.id}" aria-pressed="${this.tc === t.id}">${esc(t.label)}</button>`).join('')}</div></div>`;
+  }
+  catSeg() {
+    if (!this.qtc) this.qtc = K.tcCat(K.Prefs.get('qtc', '3')) ? K.Prefs.get('qtc', '3') : '3';
+    const cur = K.tcCat(this.qtc);
+    return `<div class="cats" role="group" aria-label="Game type">${K.TCATS.map(c => `<button type="button" class="cat" data-cat="${c.id}" aria-pressed="${c.id === cur.id}">${K.icon(c.icon)}${c.name}<small>${K.tcById(c.tcs[0]).m} min+</small></button>`).join('')}</div>
+      <div class="tcrow"><div class="seg" role="group" aria-label="Time">${cur.tcs.map(id => `<button type="button" data-tc="${id}" aria-pressed="${this.qtc === id}">${esc(K.tcById(id).label)}</button>`).join('')}</div></div>`;
+  }
+  ratingLine() { const r = K.Rating.get(); return `Your rating <b>${r.r}</b>${r.n < 10 ? ' <span class="chip">provisional</span>' : ''}`; }
+  keepVal(id, d) { const el = document.getElementById(id); return el ? el.value : d; }
+  renderOnline() {
+    const el = document.getElementById('pane-online'); if (!el) return;
+    const ok = K.Net.supported(), nameVal = this.keepVal('on-name', K.Prefs.get('name', ''));
     el.innerHTML = `
       <div class="setup">
-        ${ok ? '' : '<p class="note callout">Friend games need the hosted copy of this page, such as one on GitHub Pages. Inside Claude’s viewer the page is not allowed to talk to other sites.</p>'}
-        <label class="lbl" for="fr-name">Your name</label>
-        <input class="txt" id="fr-name" type="text" maxlength="20" autocomplete="nickname" placeholder="What should your friend see?" value="${esc(nameVal)}">
-        <div class="row" style="justify-content:space-between"><span class="lbl">Play as</span>
-          <div class="seg" role="group" aria-label="Your colour">
-            <button type="button" data-fcolor="w" ${on('w')}><i class="sw w"></i>White</button>
-            <button type="button" data-fcolor="r" ${on('r')}><i class="sw r"></i>Random</button>
-            <button type="button" data-fcolor="b" ${on('b')}><i class="sw b"></i>Black</button>
-          </div></div>
-        <button class="btn primary big wide" type="button" data-act="invite" ${ok ? '' : 'disabled'}>${K.icon('copy')}Create invite link</button>
-        <div class="or"><span>or join a friend</span></div>
-        <div class="row nowrap"><label class="vh" for="fr-join">Invite link or code</label><input class="txt grow" id="fr-join" type="text" placeholder="Paste their link or code" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(joinVal)}"><button class="btn" type="button" data-act="join" ${ok ? '' : 'disabled'}>Join</button></div>
-        <div class="err" id="fr-err" role="alert"></div>
-        <p class="hintline">Moves travel through a free public relay, so there is no account or sign-up. Anyone with the link can join, so only send it to your friend.</p>
+        ${ok ? '' : '<p class="note callout">Needs the hosted copy of this page.</p>'}
+        <p class="note" id="on-rating">${this.ratingLine()}</p>
+        <input class="txt" id="on-name" type="text" maxlength="20" autocomplete="nickname" aria-label="Your name" placeholder="Your name" value="${esc(nameVal)}">
+        ${this.catSeg()}
+        <div id="mm-box" class="mmbox"></div>
       </div>`;
+    this.renderMM();
+  }
+  renderMM() {
+    const el = document.getElementById('mm-box'); if (!el) return;
+    const mm = K.Social.mm, ok = K.Net.supported(), sug = C.BOTS[K.Rating.suggest()];
+    const rt = document.getElementById('on-rating'); if (rt) rt.innerHTML = this.ratingLine();
+    if (mm.phase === 'search') {
+      const secs = Math.floor((Date.now() - mm.t0) / 1000);
+      el.innerHTML = `<div class="panel searching" role="status"><span class="spin" aria-hidden="true"></span><div class="grow"><div style="font-weight:600">Searching…</div><div class="note">${esc(K.tcLabel(K.tcObj(mm.tc)))} · ${secs}s${mm.net === 'down' ? ' · can’t reach the server, retrying' : ''}</div></div><button class="btn sm" type="button" data-act="cancelseek">Cancel</button></div>`;
+    } else if (mm.phase === 'none') {
+      el.innerHTML = `<div class="panel searching"><div class="grow"><div style="font-weight:600">Nobody found.</div></div></div>
+        <div class="row"><button class="btn primary" type="button" data-act="seek" ${ok ? '' : 'disabled'}>Search again</button><button class="btn" type="button" data-act="playsuggested">${K.tierChip(K.Rating.suggest(), 22)}Play ${esc(sug.name)} (${sug.elo})</button></div>`;
+    } else {
+      el.innerHTML = `<button class="btn primary big wide" type="button" data-act="seek" ${ok ? '' : 'disabled'}>${K.icon('play')}Find an opponent</button>`;
+    }
   }
   renderBars() {
-    if (this.mode === 'friend') {
-      document.getElementById('pb-bot').innerHTML = `<span class="avatar" style="font-size:11px">You</span><div><div class="nm">${esc(K.Prefs.get('name', '') || 'You')}</div><div class="rt">${this.fcolor === 'r' ? 'Random colour' : this.fcolor === 'b' ? 'Black' : 'White'}</div></div>`;
-      document.getElementById('pb-top').innerHTML = `<span class="avatar">?</span><div><div class="nm">Your friend</div><div class="rt">Joins with your link</div></div>`;
+    if (this.mode === 'friend' || this.mode === 'online') {
+      const q = this.mode === 'online';
+      document.getElementById('pb-bot').innerHTML = `<span class="avatar" style="font-size:11px">You</span><div><div class="nm">${esc(K.Prefs.get('name', '') || 'You')}</div><div class="rt">${q ? 'Rating ' + K.Rating.get().r : (this.fcolor === 'r' ? 'Random colour' : this.fcolor === 'b' ? 'Black' : 'White')}</div></div>`;
+      document.getElementById('pb-top').innerHTML = `<span class="avatar">?</span><div><div class="nm">${q ? 'Your opponent' : 'Your friend'}</div><div class="rt">${q ? 'Found for you' : 'Accepts your challenge'}</div></div>`;
       return;
     }
     const b = C.BOTS[this.sel], rnd = this.color === 'r';
@@ -3542,6 +3938,8 @@ K.HomeView = class {
           <button type="button" data-color="r" ${on('r')}><i class="sw r"></i>Random</button>
           <button type="button" data-color="b" ${on('b')}><i class="sw b"></i>Black</button>
         </div></div>
+      ${this.timeSeg()}
+      <p class="note">${this.ratingLine()} · closest bot: <button class="linkbtn" type="button" data-act="suggest">${esc(C.BOTS[K.Rating.suggest()].name)} (${C.BOTS[K.Rating.suggest()].elo})</button></p>
       <button class="btn primary big wide" type="button" data-act="start">${K.icon('play')}Play ${esc(b.name)}</button>`;
   }
   renderResume() {
@@ -3549,44 +3947,40 @@ K.HomeView = class {
     const all = Store.list(), bot = all.find(x => !x.ended && x.source === 'play' && x.moves.length > 0), fr = all.find(x => !x.ended && x.source === 'online');
     el.innerHTML = [bot, fr].filter(Boolean).map(g => {
       const b = K.botOf(g), on = K.isOnline(g);
-      const head = on ? (g.online.joined || !g.online.host ? `Game with ${esc(K.oppName(g))}` : 'Invite waiting for your friend') : `Game in progress against ${esc(K.oppName(g))}`;
-      const sub = on && g.online.host && !g.online.joined && !g.moves.length ? `You are ${g.userColor === 0 ? 'White' : 'Black'} · not joined yet` : `Move ${Math.floor(g.moves.length / 2) + 1} · you are ${g.userColor === 0 ? 'White' : 'Black'}`;
+      const wait = on && g.online.host && !g.online.joined;
+      const head = on ? (!wait ? `Game with ${esc(K.oppName(g))}` : g.online.to ? `Waiting for ${esc(g.online.to.n)} to accept` : 'Invite waiting for your friend') : `Game in progress against ${esc(K.oppName(g))}`;
+      const sub = wait && !g.moves.length ? `You are ${g.userColor === 0 ? 'White' : 'Black'} · not joined yet` : `Move ${Math.floor(g.moves.length / 2) + 1} · you are ${g.userColor === 0 ? 'White' : 'Black'}${g.tc ? ' · ' + K.tcLabel(g.tc) : ''}`;
       return `<div class="panel resume">${b ? K.tierChip(g.botIdx, 40) : '<span class="avatar" style="width:40px;height:40px;font-size:12px">1v1</span>'}
       <div class="grow"><div style="font-weight:600">${head}</div><div class="note">${sub}</div></div>
       <button class="btn primary" type="button" data-act="resume" data-id="${esc(g.id)}">Resume</button></div>`;
     }).join('');
   }
-  nameValue() { const el = document.getElementById('fr-name'); return K.Net.cleanName(el ? el.value : K.Prefs.get('name', ''), 'Player'); }
-  makeInvite() {
-    const err = document.getElementById('fr-err'); if (err) err.textContent = '';
-    if (!K.Net.supported()) return;
-    const name = this.nameValue(); K.Prefs.set('name', name);
-    const color = this.fcolor === 'r' ? (Math.random() < 0.5 ? 0 : 1) : (this.fcolor === 'w' ? 0 : 1);
-    const g = K.onlineGame(color, name);
-    Store.put(g); this.app.go('game', g.id);
-  }
-  joinInvite() {
-    const err = document.getElementById('fr-err'), el = document.getElementById('fr-join');
-    const inv = K.parseInvite(el ? el.value : '');
-    if (!inv) { if (err) err.textContent = 'That does not look like an invite link. Paste the whole link your friend sent you.'; return; }
-    K.Prefs.set('name', this.nameValue());
-    const h = 'o-' + inv.code + '-' + inv.c;
-    if ((G.location.hash || '').replace(/^#/, '') === h) this.app.render(); else G.location.hash = h;
-  }
-  onKey(e) {
-    if (e.key !== 'Enter' || !e.target || !e.target.id) return;
-    if (e.target.id === 'fr-join') { e.preventDefault(); this.joinInvite(); }
-    else if (e.target.id === 'fr-name') { e.preventDefault(); this.makeInvite(); }
+  nameValue(id) { const el = document.getElementById(id || 'on-name'); return K.Net.cleanName(el ? el.value : K.Prefs.get('name', ''), 'Player'); }
+  seek() {
+    K.Prefs.set('name', this.nameValue('on-name'));
+    K.Social.seek(this.qtc || '3');
   }
   onClick(e) {
     const t = e.target.closest('button'); if (!t || !this.root.contains(t)) return;
     if (t.dataset.mode) {
       this.stopDemo(); this.mode = t.dataset.mode; K.Prefs.set('lobby', this.mode); this.renderMode();
-    } else if (t.dataset.fcolor) {
-      this.fcolor = t.dataset.fcolor; K.Prefs.set('fcolor', this.fcolor); this.renderFriend(); this.renderBars();
-    } else if (t.dataset.act === 'invite') this.makeInvite();
-    else if (t.dataset.act === 'join') this.joinInvite();
-    else if (t.dataset.bot !== undefined) {
+    } else if (t.dataset.cat) {
+      const c = K.TCATS.find(x => x.id === t.dataset.cat); this.stopDemo(); this.qtc = c.tcs[0]; K.Prefs.set('qtc', this.qtc); this.renderOnline();
+    } else if (t.dataset.tc) {
+      this.stopDemo();
+      const q = !!t.closest('#pane-online'), key = q ? 'qtc' : 'tc'; this[key] = t.dataset.tc; K.Prefs.set(key, this[key]);
+      const scope = this.root.querySelector(q ? '#pane-online' : '#pane-bots') || this.root;
+      scope.querySelectorAll('[data-tc]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tc === this[key])));
+    } else if (t.dataset.act === 'seek') this.seek();
+    else if (t.dataset.act === 'cancelseek') { K.Social.cancelSeek(); this.renderMM(); }
+    else if (t.dataset.act === 'playsuggested') {
+      const idx = K.Rating.suggest(), color = Math.random() < 0.5 ? 0 : 1, g = freshGame(idx, color, K.tcObj(this.qtc || '3'));
+      Store.put(g); this.app.go('game', g.id);
+    } else if (t.dataset.act === 'suggest') {
+      this.stopDemo(); this.sel = K.Rating.suggest(); K.Prefs.set('bot', this.sel);
+      this.root.querySelectorAll('.bot').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.bot === this.sel)));
+      this.renderPick(); this.renderSetup(); this.renderBars();
+    } else if (t.dataset.bot !== undefined) {
       this.stopDemo();
       this.sel = +t.dataset.bot; K.Prefs.set('bot', this.sel);
       this.root.querySelectorAll('.bot').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.bot === this.sel)));
@@ -3597,7 +3991,7 @@ K.HomeView = class {
       this.showStart(true);
     } else if (t.dataset.act === 'start') {
       const color = this.color === 'r' ? (Math.random() < 0.5 ? 0 : 1) : (this.color === 'w' ? 0 : 1);
-      const g = freshGame(this.sel, color);
+      const g = freshGame(this.sel, color, K.tcObj(this.tc));
       Store.put(g); this.app.go('game', g.id);
     } else if (t.dataset.act === 'resume') this.app.go('game', t.dataset.id);
   }
@@ -3698,6 +4092,135 @@ K.GamesView = class {
 };
 })(window);
 
+// friends.js — the Friends page: requests, your friends, adding people, and the challenge screen
+(function (G) {
+'use strict';
+const K = G.Kibitz, Store = K.Store, esc = K.esc;
+
+K.FriendsView = class {
+  constructor(app) { this.app = app; this.sub = ''; this.fcolor = K.Prefs.get('fcolor', 'r'); this.tc = K.tcById(K.Prefs.get('tc', 'u')).id; }
+  mount(root) {
+    this.root = root;
+    root.innerHTML = '<div id="fv"></div>';
+    this.click = e => this.onClick(e);
+    root.addEventListener('click', this.click);
+    this.keyh = e => this.onKey(e); root.addEventListener('keydown', this.keyh);
+    this.off = K.Social.on(() => { if (!this.sub && !this.typing()) this.render(); });
+    this.render();
+    K.enter([root.querySelector('.sect-h')]);
+  }
+  unmount() { this.root.removeEventListener('click', this.click); this.root.removeEventListener('keydown', this.keyh); if (this.off) this.off(); }
+  typing() { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && this.root.contains(a)); }
+  val(id, d) { const el = document.getElementById(id); return el ? el.value : d; }
+  nameValue() { return K.Net.cleanName(this.val('fr-name', K.Prefs.get('name', '')), 'Player'); }
+
+  render() { if (this.sub) this.renderChallenge(); else this.renderMain(); }
+
+  renderMain() {
+    const S = K.Social, ok = K.Net.supported(), friends = S.friends(), reqs = S.pending.filter(p => p.kind === 'fr'), sent = S.sent();
+    const addVal = this.val('fr-add', ''), joinVal = this.val('fr-join', ''), nameVal = this.val('fr-name', K.Prefs.get('name', ''));
+    const av = n => `<span class="avatar">${esc((n || '?').slice(0, 1).toUpperCase())}</span>`;
+    document.getElementById('fv').innerHTML = `
+      <div class="sect-h" style="margin-bottom:14px"><div><h1 class="h-display" style="font-size:clamp(26px,4vw,38px)">Friends</h1></div></div>
+      <div class="panel fpanel"><div class="setup">
+        ${ok ? '' : '<p class="note callout">Friends need the hosted copy of this page.</p>'}
+        <input class="txt" id="fr-name" type="text" maxlength="20" autocomplete="nickname" aria-label="Your name" placeholder="Your name" value="${esc(nameVal)}">
+        ${reqs.length || sent.length ? `<div class="flist"><div class="h3">Requests</div>
+          ${reqs.map(p => `<div class="frow">${av(p.n)}<div class="grow nm">${esc(p.n)}<div class="note">wants to be friends</div></div>
+            <button class="btn sm primary" type="button" data-fr="${esc(p.id)}" data-yes="1">Accept</button><button class="btn sm" type="button" data-fr="${esc(p.id)}">Decline</button></div>`).join('')}
+          ${sent.map(p => `<div class="frow">${av(p.n)}<div class="grow nm">${esc(p.n)}<div class="note">request sent</div></div>
+            <button class="btn sm ghost" type="button" data-act="unsend" data-fid="${esc(p.id)}" aria-label="Cancel request to ${esc(p.n)}">${K.icon('close')}</button></div>`).join('')}</div>` : ''}
+        <div class="flist" id="flist"><div class="h3">Your friends</div>
+          ${friends.length ? friends.map(f => `<div class="frow">${av(f.n)}<div class="grow nm">${esc(f.n)}</div>
+            <button class="btn sm primary" type="button" data-act="challenge" data-fid="${esc(f.id)}" ${ok ? '' : 'disabled'}>Challenge</button>
+            <button class="btn sm ghost" type="button" data-act="unfriend" data-fid="${esc(f.id)}" aria-label="Remove ${esc(f.n)}">${K.icon('close')}</button></div>`).join('')
+            : '<p class="note">No friends yet.</p>'}
+        </div>
+        <div class="h3">Add people</div>
+        <div class="row nowrap"><label class="vh" for="fr-add">A friend’s link</label><input class="txt grow" id="fr-add" type="text" placeholder="Paste their friend link" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(addVal)}"><button class="btn" type="button" data-act="addfriend" ${ok ? '' : 'disabled'}>Add</button></div>
+        <div class="row"><button class="btn" type="button" data-act="mylink" ${ok ? '' : 'disabled'}>${K.icon('copy')}Copy my friend link</button>${navigator.share ? '<button class="btn" type="button" data-act="sharelink" ' + (ok ? '' : 'disabled') + '>Share…</button>' : ''}</div>
+        <div class="err" id="fr-err" role="alert"></div>
+        <div class="or"><span>not a friend yet? one-off link</span></div>
+        <button class="btn big wide" type="button" data-act="invite" ${ok ? '' : 'disabled'}>${K.icon('copy')}Create invite link</button>
+        <div class="row nowrap"><label class="vh" for="fr-join">Invite link</label><input class="txt grow" id="fr-join" type="text" placeholder="Paste an invite link" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(joinVal)}"><button class="btn" type="button" data-act="join" ${ok ? '' : 'disabled'}>Join</button></div>
+      </div></div>`;
+  }
+
+  renderChallenge() {
+    const f = K.Social.friends().find(x => x.id === this.sub); if (!f) { this.sub = ''; this.renderMain(); return; }
+    const on = c => `aria-pressed="${this.fcolor === c}"`;
+    document.getElementById('fv').innerHTML = `
+      <div class="sect-h" style="margin-bottom:14px"><div><p class="eyebrow">Challenge</p><h1 class="h-display" style="font-size:clamp(26px,4vw,38px)">${esc(f.n)}</h1></div>
+        <button class="btn" type="button" data-act="back">Back</button></div>
+      <div class="panel fpanel"><div class="setup">
+        <div class="tcrow"><span class="lbl">Time</span><div class="seg" role="group" aria-label="Time">${K.TC.map(t => `<button type="button" data-tc="${t.id}" aria-pressed="${this.tc === t.id}">${esc(t.label)}</button>`).join('')}</div></div>
+        <div class="tcrow"><span class="lbl">Play as</span><div class="seg" role="group" aria-label="Your colour">
+          <button type="button" data-fcolor="w" ${on('w')}><i class="sw w"></i>White</button>
+          <button type="button" data-fcolor="r" ${on('r')}><i class="sw r"></i>Random</button>
+          <button type="button" data-fcolor="b" ${on('b')}><i class="sw b"></i>Black</button></div></div>
+        <button class="btn primary big wide" type="button" data-act="sendchallenge">${K.icon('play')}Send challenge</button>
+      </div></div>`;
+  }
+
+  addFriend() {
+    const err = document.getElementById('fr-err'), el = document.getElementById('fr-add');
+    const f = K.Social.parseFriend(el ? el.value : '');
+    if (!f) { if (err) err.textContent = 'That does not look like a friend link. Ask them to use “Copy my friend link”.'; return; }
+    if (f.id === K.Social.uid()) { if (err) err.textContent = 'That is your own link.'; return; }
+    K.Prefs.set('name', this.nameValue());
+    K.Social.sendRequest(f.id, f.n); if (el) el.value = ''; this.render();
+  }
+  async myLink(share) {
+    K.Prefs.set('name', this.nameValue());
+    const link = K.Social.myLink();
+    if (share && navigator.share) { try { await navigator.share({ title: 'Add me on Kibitz Chess', text: 'Add me as a friend on Kibitz Chess:', url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    if (await K.copy(link)) K.toast('Friend link copied. Send it to your friend.');
+    else { const el = document.getElementById('fr-add'); if (el) { el.value = link; el.focus(); el.select(); } K.toast('Copy is blocked here. The link is in the box, select and copy it.'); }
+  }
+  makeInvite() {
+    if (!K.Net.supported()) return;
+    const name = this.nameValue(); K.Prefs.set('name', name);
+    const g = K.onlineGame(this.fcolor === 'w' ? 0 : this.fcolor === 'b' ? 1 : (Math.random() < 0.5 ? 0 : 1), name, K.tcObj(this.tc));
+    Store.put(g); this.app.go('game', g.id);
+  }
+  joinInvite() {
+    const err = document.getElementById('fr-err'), el = document.getElementById('fr-join');
+    const inv = K.parseInvite(el ? el.value : '');
+    if (!inv) { if (err) err.textContent = 'That does not look like an invite link. Paste the whole link.'; return; }
+    K.Prefs.set('name', this.nameValue());
+    const h = 'o-' + inv.code + '-' + inv.c;
+    if ((G.location.hash || '').replace(/^#/, '') === h) this.app.render(); else G.location.hash = h;
+  }
+  sendChallenge() {
+    const f = K.Social.friends().find(x => x.id === this.sub); if (!f) return;
+    const g = K.Social.challenge(f, K.tcObj(this.tc), this.fcolor);
+    this.app.go('game', g.id);
+  }
+  onKey(e) {
+    if (e.key !== 'Enter' || !e.target || !e.target.id) return;
+    if (e.target.id === 'fr-join') { e.preventDefault(); this.joinInvite(); }
+    else if (e.target.id === 'fr-add') { e.preventDefault(); this.addFriend(); }
+  }
+  onClick(e) {
+    const t = e.target.closest('button'); if (!t || !this.root.contains(t)) return;
+    const a = t.dataset.act;
+    if (t.dataset.fr) { K.Social.answerFriend(t.dataset.fr, !!t.dataset.yes); this.render(); }
+    else if (t.dataset.fcolor) { this.fcolor = t.dataset.fcolor; K.Prefs.set('fcolor', this.fcolor); this.render(); }
+    else if (t.dataset.tc) { this.tc = t.dataset.tc; K.Prefs.set('tc', this.tc); this.render(); }
+    else if (a === 'challenge') { K.Prefs.set('name', this.nameValue()); this.sub = t.dataset.fid; this.render(); window.scrollTo(0, 0); }
+    else if (a === 'back') { this.sub = ''; this.render(); }
+    else if (a === 'sendchallenge') this.sendChallenge();
+    else if (a === 'unfriend') K.Social.removeFriend(t.dataset.fid);
+    else if (a === 'unsend') { K.Social.unsend(t.dataset.fid); this.render(); }
+    else if (a === 'addfriend') this.addFriend();
+    else if (a === 'mylink') this.myLink(false);
+    else if (a === 'sharelink') this.myLink(true);
+    else if (a === 'invite') this.makeInvite();
+    else if (a === 'join') this.joinInvite();
+  }
+};
+})(window);
+
 // playview.js — live game against a bot
 (function (G) {
 'use strict';
@@ -3736,7 +4259,7 @@ K.pgnClick = async (e, g, root) => {
 };
 
 K.PlayView = class {
-  constructor(app, g) { this.app = app; this.g = g; this.token = 0; this.dead = false; this.msg = ''; this.thinking = false; this.flipped = false; this.armed = false; this.opening = ''; this.draw = false; this.shown = false; this.lastView = -1; this.drawOut = -1; this.drawIn = -1; this.drawNo = -1; this.netState = 'connecting'; this.opJoined = false; }
+  constructor(app, g) { this.app = app; this.g = g; this.token = 0; this.dead = false; this.msg = ''; this.thinking = false; this.flipped = false; this.armed = false; this.opening = ''; this.draw = false; this.shown = false; this.lastView = -1; this.drawOut = -1; this.drawIn = -1; this.drawNo = -1; this.netState = 'connecting'; this.opJoined = false; this.warned = false; this.lastTickS = 0; }
 
   plyColor(i) { return (i + (this.g.startFen.split(' ')[1] === 'b' ? 1 : 0)) & 1; }
   orient() { return this.flipped ? this.g.userColor ^ 1 : this.g.userColor; }
@@ -3775,18 +4298,22 @@ K.PlayView = class {
     this.click = e => this.onClick(e); root.addEventListener('click', this.click);
     this.key = e => this.onKey(e); document.addEventListener('keydown', this.key);
     this.online = K.isOnline(this.g);
+    if (this.g.tc && !this.g.clk) this.g.clk = K.newClock(this.g.tc);
     const st = this.pos.status();
     if (!this.g.ended && st.over) this.finish(st.result, st.reason, true);
     this.sync(false);
-    if (this.online) this.startNet();
+    if (this.online) { this.startNet(); this.watchStart(); }
     else {
       if (!this.g.ended && !this.g.moves.length) K.Sound.play('start');
       if (!this.g.ended && this.pos.turn !== this.g.userColor) this.botTurn();
     }
+    this.resumeClock();
     K.enter([root.querySelector('.bstack'), ...Array.from(root.querySelectorAll('.side > .panel'))]);
   }
   unmount() {
     this.dead = true; if (this.board) this.board.destroy(); this.token++; clearTimeout(this.armTimer);
+    clearInterval(this.clockTimer); clearTimeout(this.startTimer);
+    if (this.g.tc && !this.online && !this.g.ended) { this.foldClock(); Store.put(this.g); }    // a game against a bot waits while the page is closed
     if (this.net) { this.net.close(true); this.net = null; }
     this.root.removeEventListener('click', this.click); document.removeEventListener('keydown', this.key);
   }
@@ -3822,7 +4349,7 @@ K.PlayView = class {
     const left = user
       ? `<span class="avatar" style="font-size:11px">You</span><div><div class="nm">${esc(K.myName(g))}${turn ? '<span class="tdot" title="Your move"></span>' : ''}</div><div class="rt">${color === 0 ? 'White' : 'Black'}</div></div>`
       : `${b ? K.tierChip(g.botIdx, 34) : '<span class="avatar">?</span>'}<div><div class="nm">${esc(K.oppName(g))}${this.thinking && !user ? ' <span class="think" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}</div><div class="rt">${b ? b.elo + ' · ' : ''}${color === 0 ? 'White' : 'Black'}</div></div>`;
-    return `${left}<div class="cap">${(g.startFen === C.START_FEN ? mat.cap[color] : []).map(c => K.pieceIcon(c, 'pi')).join('')}${adv > 0 ? `<span class="adv">+${adv}</span>` : ''}</div>`;
+    return `${left}<div class="cap">${(g.startFen === C.START_FEN ? mat.cap[color] : []).map(c => K.pieceIcon(c, 'pi')).join('')}${adv > 0 ? `<span class="adv">+${adv}</span>` : ''}</div>${g.tc ? `<div class="clk" data-clk="${color}" role="timer" aria-label="${color === 0 ? 'White' : 'Black'} clock">${K.fmtClock(this.rem(color))}</div>` : ''}`;
   }
   renderBars(codes) {
     const mat = K.material(codes), bottom = this.orient();
@@ -3841,7 +4368,7 @@ K.PlayView = class {
       else if (this.netState === 'down') notes.push('Can’t reach the game server. Trying again…');
     }
     if (!this.live()) text = 'Viewing an earlier position';
-    else if (this.online && !this.opJoined) { text = o.host ? 'Waiting for your friend to join' : 'Connecting to the game…'; wait = true; }
+    else if (this.online && !this.opJoined) { text = o.to ? 'Waiting for ' + o.to.n + ' to accept' : o.mm ? 'Waiting for your opponent…' : o.host ? 'Waiting for your friend to join' : 'Connecting to the game…'; wait = true; }
     else if (this.thinking) { text = K.oppName(g) + ' is thinking…'; wait = true; }
     else if (this.pos.turn === g.userColor) text = this.pos.inCheck() ? 'Your move. You are in check' : 'Your move';
     else text = 'Waiting for ' + K.oppName(g);
@@ -3856,11 +4383,11 @@ K.PlayView = class {
     const g = this.g, el = document.getElementById('controls');
     el.hidden = g.ended;
     if (g.ended) return;
-    const canTake = g.moves.some((_, i) => this.plyColor(i) === g.userColor);
+    const canTake = !g.tc && g.moves.some((_, i) => this.plyColor(i) === g.userColor);
     const myTurn = this.live() && !this.thinking && this.pos.turn === g.userColor;
     el.innerHTML = `
       <button class="btn" type="button" data-act="flip">${K.icon('flip')}<span>Flip</span></button>
-      ${this.online ? `<button class="btn" type="button" data-act="invite" title="Copy the invite link">${K.icon('copy')}<span>Invite</span></button>` : `<button class="btn" type="button" data-act="undo" ${canTake ? '' : 'disabled'}>${K.icon('undo')}<span>Take back</span></button>`}
+      ${this.online ? `<button class="btn" type="button" data-act="invite" title="Copy the invite link">${K.icon('copy')}<span>Invite</span></button>` : `<button class="btn" type="button" data-act="undo" ${canTake ? '' : 'disabled'} ${g.tc ? 'title="Not available in timed games"' : ''}>${K.icon('undo')}<span>Take back</span></button>`}
       <button class="btn" type="button" data-act="drawmode" aria-pressed="${this.draw}" title="Draw arrows and mark squares on the board">${K.icon('arrow')}<span>Arrows</span></button>
       <button class="btn" type="button" data-act="clearmarks" aria-label="Clear arrows and marks" ${this.board && this.board.hasMarks() ? '' : 'disabled'}>${K.icon('close')}<span>Clear</span></button>
       <button class="btn ${this.armed ? 'danger' : ''}" type="button" data-act="resign">${K.icon('flag')}<span>${this.armed ? 'Confirm?' : 'Resign'}</span></button>
@@ -3889,7 +4416,7 @@ K.PlayView = class {
     const h = K.headline(g);
     el.hidden = false;
     el.innerHTML = `
-      <div><p class="eyebrow">Game over</p><div class="hl">${esc(h.big)}</div>${h.sub ? `<p class="note">${esc(h.sub)}</p>` : ''}</div>
+      <div><p class="eyebrow">Game over</p><div class="hl">${esc(h.big)}</div>${h.sub ? `<p class="note">${esc(h.sub)}</p>` : ''}${g.rdone ? `<p class="note ratechg">Your rating ${g.rbefore} → <b>${g.rafter}</b> <span class="${g.rafter >= g.rbefore ? 'up' : 'down'}">${g.rafter >= g.rbefore ? '+' : '−'}${Math.abs(g.rafter - g.rbefore)}</span></p>` : ''}</div>
       <button class="btn primary big" type="button" data-act="review">${K.icon('spark')}Review this game</button>
       ${this.online ? '<div class="row"><button class="btn" type="button" data-act="newopp">Back to lobby</button></div>' : '<div class="row"><button class="btn" type="button" data-act="rematch">Rematch</button><button class="btn" type="button" data-act="newopp">New opponent</button></div>'}
       ${K.pgnBlock(g)}`;
@@ -3915,9 +4442,10 @@ K.PlayView = class {
   // o.remote: the move came from the friend; o.silent: part of a catch-up, so no sound and no sliding
   play(m, o) {
     o = o || {};
-    const g = this.g, legal = this.pos.legalMoves(), san = this.pos.sanOf(m, legal);
+    const g = this.g, legal = this.pos.legalMoves(), san = this.pos.sanOf(m, legal), mover = this.pos.turn;
     this.pos.makeMove(m);
     g.moves.push(C.moveUCI(m)); g.sans.push(san); this.fens.push(this.pos.toFEN());
+    if (g.tc) { if (o.remote && o.cl) this.setClock(o.cl); else this.clockMove(mover, g.moves.length); }
     this.view = this.fens.length - 1; this.msg = ''; this.drawOut = -1; this.drawIn = -1;
     const op = C.bookInfo(this.pos); if (op && op.name) this.opening = op.name;
     const st = this.pos.status();
@@ -3931,14 +4459,25 @@ K.PlayView = class {
   finish(result, reason, quiet, by) {
     const g = this.g;
     if (!quiet) K.Sound.result(result, g.userColor);
+    this.foldClock(); clearInterval(this.clockTimer);
     g.ended = true; g.result = result; g.reason = reason;
     if (reason === 'resignation') g.resigned = by || 'user';
     this.token++; this.thinking = false;
+    K.Rating.apply(g);
     Store.put(g);
     if (this.net) this.net.closeWhenSent();
   }
 
   // ------------------------------------------------------------ playing a friend
+  // a quick-match game whose other player never shows up is dropped again
+  watchStart() {
+    const g = this.g, o = g.online;
+    if (!o.mm || o.joined || g.ended || g.moves.length) return;
+    this.startTimer = setTimeout(() => {
+      if (this.dead || o.joined || g.ended) return;
+      Store.del(g.id); K.toast('Your opponent left before the game started.'); this.app.go('play');
+    }, 20000);
+  }
   startNet() {
     const g = this.g, o = g.online;
     this.opJoined = !!o.joined;
@@ -3946,8 +4485,9 @@ K.PlayView = class {
     this.net = K.Net.open(o.code, o.cid, m => this.onNet(m), s => { this.netState = s; if (!this.dead) this.renderStatus(); });
     this.hello(false);
   }
-  hello(re) { if (this.net) this.net.send({ t: 'hi', n: K.Net.cleanName(this.g.online.name, 'Player'), ms: this.g.moves.join(' '), re: re ? 1 : 0 }); }
-  sendMoves() { if (this.net) this.net.send({ t: 'mv', ms: this.g.moves.join(' ') }, 'mv'); }
+  hello(re) { if (this.net) this.net.send({ t: 'hi', n: K.Net.cleanName(this.g.online.name, 'Player'), ms: this.g.moves.join(' '), re: re ? 1 : 0, cl: this.clockOut(), tc: this.g.tc ? [this.g.tc.m, this.g.tc.i] : 0, r: K.Rating ? K.Rating.get().r : 0 }); }
+  sendMoves() { if (this.net) this.net.send({ t: 'mv', ms: this.g.moves.join(' '), cl: this.clockOut() }, 'mv'); }
+  clockOut() { const k = this.g.clk; return this.g.tc && k ? [Math.round(this.rem(0)), Math.round(this.rem(1))] : 0; }
   onNet(m) {
     const g = this.g, o = g.online;
     if (this.dead || m.c === o.cid) return;
@@ -3960,11 +4500,19 @@ K.PlayView = class {
       case 'hi': {
         const nm = K.Net.cleanName(m.n, 'Friend'), key = g.userColor === 0 ? 'black' : 'white';
         if (g[key] !== nm) { g[key] = nm; Store.put(g); }
-        this.applyMoves(m.ms);
+        if (!g.tc && !g.moves.length && m.tc) { const tc = K.parseTc(m.tc[0], m.tc[1]); if (tc) { g.tc = tc; g.clk = K.newClock(tc); Store.put(g); this.resumeClock(); this.renderBars(K.fenBoard(this.fens[this.view])); } }
+        if (m.r > 0 && m.r < 4000) { o.orat = Math.round(m.r); }
+        this.applyMoves(m.ms, m.cl);
         if (!m.re && !this.replied) { this.replied = true; this.hello(true); }
         break;
       }
-      case 'mv': this.applyMoves(m.ms); break;
+      case 'mv': this.applyMoves(m.ms, m.cl); break;
+      case 'fl': {
+        const c = +m.n;
+        if (g.ended || !g.tc || (c !== 0 && c !== 1)) return;
+        if (c === g.userColor ? this.overdue(c) >= -2000 : c === (g.userColor ^ 1)) this.timeout(c, false);
+        return;
+      }
       case 'rs': if (!g.ended) { this.finish(g.userColor === 0 ? '1-0' : '0-1', 'resignation', false, 'other'); this.sync(true); } return;
       case 'do': if (!g.ended && +m.n === g.moves.length && +m.n !== o.dn) { this.drawIn = g.moves.length; K.Sound.play('check'); } break;
       case 'da': if (!g.ended && +m.n === g.moves.length && g.moves.length > 0) { this.finish('1/2-1/2', 'agreement'); this.sync(true); } return;
@@ -3974,19 +4522,82 @@ K.PlayView = class {
     if (!g.ended) { this.renderStatus(); this.renderControls(); this.renderInvite(); this.renderBars(K.fenBoard(this.fens[this.view])); }
   }
   // take the friend's moves we do not have yet (their list always starts from move one)
-  applyMoves(s) {
+  applyMoves(s, cl) {
     const g = this.g, list = K.Net.cleanMoves(s);
     if (!list || g.ended || list.length <= g.moves.length) return;
     for (let i = 0; i < g.moves.length; i++) if (list[i] !== g.moves[i]) return;
+    const okCl = Array.isArray(cl) && cl.length === 2 && cl.every(v => typeof v === 'number' && v >= 0 && v < 1e8) ? cl : null;
     for (let i = g.moves.length; i < list.length; i++) {
       const m = this.pos.parseUCI(list[i]); if (!m) break;
-      this.play(m, { remote: true, silent: i < list.length - 1 });
+      const last = i === list.length - 1;
+      this.play(m, { remote: true, silent: !last, cl: last ? okCl : null });
       if (g.ended) break;
     }
   }
+
+  // ------------------------------------------------------------ clocks
+  // g.clk = { w, b: milliseconds left when `at` (our own time stamp) was taken, run: whose clock is ticking, or -1 }
+  rem(c) {
+    const k = this.g.clk; if (!k) return 0;
+    return Math.max(0, k[c ? 'b' : 'w'] - (k.run === c && !this.g.ended ? Date.now() - k.at : 0));
+  }
+  overdue(c) { const k = this.g.clk; return k && k.run === c ? (Date.now() - k.at) - k[c ? 'b' : 'w'] : -Infinity; }
+  // the side `mover` has just moved (n = number of half-moves played): its clock stops, the other side's starts once both have moved
+  clockMove(mover, n) {
+    const g = this.g, k = g.clk; if (!k) return;
+    const now = Date.now(), key = mover ? 'b' : 'w';
+    if (k.run === mover) k[key] = Math.max(0, k[key] - (now - k.at)) + g.tc.i * 1000;
+    k.run = n >= 2 ? mover ^ 1 : -1; k.at = now;
+    if (mover === g.userColor) { this.warned = false; this.lastTickS = 0; }
+  }
+  setClock(cl) {
+    const g = this.g, k = g.clk; if (!k) return;
+    k.w = cl[0]; k.b = cl[1]; k.at = Date.now(); k.run = g.moves.length >= 2 ? this.pos.turn : -1;
+    this.warned = false; this.lastTickS = 0;
+  }
+  foldClock() {
+    const k = this.g.clk; if (!k || k.run < 0) return;
+    const key = k.run ? 'b' : 'w'; k[key] = Math.max(0, k[key] - (Date.now() - k.at)); k.run = -1; k.at = Date.now();
+  }
+  resumeClock() {
+    const g = this.g; if (!g.tc || g.ended || !g.clk) return;
+    if (g.moves.length >= 2 && (!this.online || g.clk.run < 0)) { g.clk.run = this.pos.turn; g.clk.at = Date.now(); }
+    clearInterval(this.clockTimer);
+    this.clockTimer = setInterval(() => this.tick(), 200);
+    this.tick();
+  }
+  tick() {
+    const g = this.g; if (this.dead || g.ended || !g.tc || !g.clk) return;
+    this.paintClocks();
+    const k = g.clk; if (k.run < 0) return;
+    const c = k.run, left = this.rem(c);
+    if (c === g.userColor) {
+      if (left <= 10000 && left > 0 && !this.warned) { this.warned = true; K.Sound.play('low'); }
+      else if (left <= 5000 && left > 0) { const s = Math.ceil(left / 1000); if (s !== this.lastTickS) { this.lastTickS = s; K.Sound.play('tick'); } }
+    }
+    const grace = (this.online && c !== g.userColor) ? 5000 : 0;     // the friend's own clock decides first; we only step in if they go quiet
+    if (this.overdue(c) >= grace) this.timeout(c, true);
+  }
+  paintClocks() {
+    const g = this.g, k = g.clk;
+    document.querySelectorAll('[data-clk]').forEach(el => {
+      const c = +el.dataset.clk, left = this.rem(c), t = K.fmtClock(left), run = !!k && k.run === c && !g.ended;
+      if (el.textContent !== t) el.textContent = t;
+      el.classList.toggle('on', run); el.classList.toggle('low', left < 10000 && (run || left === 0)); el.classList.toggle('zero', left === 0);
+    });
+  }
+  // `c` has run out of time
+  timeout(c, send) {
+    const g = this.g; if (g.ended) return;
+    const winner = c ^ 1, draw = !K.canMate(this.fens[this.fens.length - 1], winner);
+    if (c === g.userColor) g.timedOut = 'user';
+    if (send && this.net) this.net.send({ t: 'fl', n: c });
+    this.finish(draw ? '1/2-1/2' : (winner === 0 ? '1-0' : '0-1'), draw ? 'time vs insufficient material' : 'time');
+    this.sync(true);
+  }
   renderInvite() {
     const el = document.getElementById('invite'), g = this.g; if (!el) return;
-    const show = this.online && g.online.host && !g.online.joined && !g.ended && K.Net.supported();
+    const show = this.online && g.online.host && !g.online.joined && !g.online.to && !g.online.mm && !g.ended && K.Net.supported();
     el.hidden = !show;
     if (!show) { el.innerHTML = ''; delete el.dataset.link; return; }
     if (el.dataset.link === K.inviteLink(g)) return;
@@ -4008,7 +4619,7 @@ K.PlayView = class {
     const t0 = performance.now();
     let uci = null;
     try { const r = await Host.call('bot', { fen: g.startFen, moves: g.moves.slice(), elo: bot ? bot.elo : 500 }, 15000); uci = r && r.move; } catch (e) { uci = null; }
-    const wait = 420 + Math.random() * 380 - (performance.now() - t0);
+    const wait = (g.tc ? 120 + Math.random() * 260 : 420 + Math.random() * 380) - (performance.now() - t0);
     if (wait > 0) await K.sleep(wait);
     if (this.dead || tok !== this.token) return;
     this.thinking = false;
@@ -4022,7 +4633,7 @@ K.PlayView = class {
     let k = -1;
     for (let i = g.moves.length - 1; i >= 0; i--) if (this.plyColor(i) === g.userColor) { k = i; break; }
     if (k < 0) return;
-    this.token++; this.thinking = false; this.msg = '';
+    this.token++; this.thinking = false; this.msg = ''; g.tb = true;
     g.moves.length = k; g.sans.length = k;
     this.rebuild(); Store.put(g); this.sync(false);
   }
@@ -4075,7 +4686,7 @@ K.PlayView = class {
       else if (a === 'new') this.app.go('play');
       else if (a === 'newopp') this.app.go('play');
       else if (a === 'review') this.app.go('game', g.id);
-      else if (a === 'rematch') { const ng = K.freshGame(g.botIdx, g.userColor ^ 1); Store.put(ng); this.app.go('game', ng.id); }
+      else if (a === 'rematch') { const ng = K.freshGame(g.botIdx, g.userColor ^ 1, g.tc); Store.put(ng); this.app.go('game', ng.id); }
     });
   }
 
@@ -4472,11 +5083,15 @@ const App = K.App = {
         <header class="top">
           <button class="brand" type="button" data-go="play" aria-label="Kibitz Chess, home"><span class="logo">${K.glyph(2)}</span>Kibitz</button>
           <nav class="nav" aria-label="Main"><button type="button" data-go="play">Play</button><button type="button" data-go="games">Games</button></nav>
+          <button class="icon-btn" id="btn-friends" type="button" aria-label="Friends" title="Friends" style="margin-left:auto" data-go="friends">${K.icon('friends')}</button>
           <button class="icon-btn" id="btn-look" type="button" aria-label="Appearance settings" aria-haspopup="dialog" title="Appearance">${K.icon('sliders')}</button>
         </header>
+        <div id="banners" class="banners" aria-live="polite"></div>
         <main id="view"></main>
       </div>`;
     document.getElementById('app').addEventListener('click', e => {
+      const fr = e.target.closest('#btn-friends');
+      if (fr) { this.go('friends'); return; }
       const look = e.target.closest('#btn-look'); if (look) { K.Settings.open(look); return; }
       const b = e.target.closest('[data-go]'); if (b && b.closest('.top')) this.go(b.dataset.go);
     });
@@ -4489,22 +5104,47 @@ const App = K.App = {
       else if (Store.ready) { this.pending = ''; this.go('play'); }
     });
     K.Host.init();                                   // warm up the engine worker
+    K.Social.bind(); K.Social.init();                // challenges from friends arrive on this page's own inbox
     Store.init();                                    // loads games (database when available)
     if (G.claude && typeof G.claude.use === 'function') G.claude.use('downloads').then(d => { K.dl = d || null; }, () => {});
+    this.installable();
     this.render();
+  },
+
+  // install as an app: service worker for offline, and the "Add to home screen" prompt where the browser offers one
+  installable() {
+    const web = /^https?:$/.test(G.location.protocol) && !G.claude;
+    const standalone = () => { try { return G.matchMedia('(display-mode: standalone)').matches || G.navigator.standalone === true; } catch (_) { return false; } };
+    this.standalone = standalone(); this.deferred = null; this.web = web;
+    G.addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.deferred = e; if (K.Settings.el) K.Settings.sync(); });
+    G.addEventListener('appinstalled', () => { this.deferred = null; this.standalone = true; K.toast('Installed. Open Kibitz from your home screen.'); if (K.Settings.el) K.Settings.sync(); });
+    if (web && 'serviceWorker' in G.navigator) {
+      const reg = () => { try { G.navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) { /* ignore */ } };
+      if (document.readyState === 'complete') reg(); else G.addEventListener('load', reg);
+    }
+  },
+  canInstall() { return this.web && !this.standalone; },
+  ios() { return /iphone|ipad|ipod/i.test(G.navigator.userAgent || '') || (G.navigator.platform === 'MacIntel' && G.navigator.maxTouchPoints > 1); },
+  async install() {
+    const d = this.deferred; if (!d) return;
+    this.deferred = null; if (K.Settings.el) K.Settings.sync();
+    try { await d.prompt(); await d.userChoice; } catch (_) { /* ignore */ }
   },
 
   parse() {
     const h = (G.location.hash || '').replace(/^#/, '');
     if (/^g-[A-Za-z0-9-]+$/.test(h)) return { name: 'game', id: K.idOf(h) };
-    const inv = /^o-([a-z0-9]{12})-([wb])$/.exec(h);
-    if (inv) return { name: 'join', code: inv[1], c: inv[2] };
+    const inv = /^o-([a-z0-9]{12})-([wb])(?:-t(\d{1,2})i(\d{1,2}))?$/.exec(h);
+    if (inv) return { name: 'join', code: inv[1], c: inv[2], tc: K.parseTc(inv[3], inv[4]) };
+    const fr = /^f-([a-z0-9]{10})(?:-(.*))?$/i.exec(h);
+    if (fr) { let n = fr[2] || ''; try { n = decodeURIComponent(n); } catch (_) { /* keep */ } return { name: 'friend', id: fr[1].toLowerCase(), n }; }
     if (h === 'games') return { name: 'games' };
+    if (h === 'friends') return { name: 'friends' };
     return { name: 'play' };
   },
 
   go(name, id) {
-    const target = name === 'game' ? K.hashOf(id) : (name === 'games' ? 'games' : 'play');
+    const target = name === 'game' ? K.hashOf(id) : (name === 'games' ? 'games' : name === 'friends' ? 'friends' : 'play');
     if ((G.location.hash || '').replace(/^#/, '') === target) this.render(); else G.location.hash = target;
   },
 
@@ -4521,8 +5161,13 @@ const App = K.App = {
         this.pending = r.id; root.innerHTML = '<div class="empty">Loading your game…</div>'; return;
       }
       this.view = g.ended ? new K.ReviewView(this, g) : new K.PlayView(this, g);
+    } else if (r.name === 'friend') {
+      K.Social.sendRequest(r.id, r.n);               // opening a friend link sends them a friend request
+      try { G.location.replace('#friends'); } catch (_) { /* ignore */ }
+      return;
     } else if (r.name === 'join') this.view = new K.JoinView(this, r);
     else if (r.name === 'games') this.view = new K.GamesView(this);
+    else if (r.name === 'friends') this.view = new K.FriendsView(this);
     else this.view = new K.HomeView(this);
     this.view.mount(root);
     try { G.scrollTo(0, 0); } catch (_) { /* ignore */ }
